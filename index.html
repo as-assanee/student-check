@@ -104,76 +104,161 @@
         <div class="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-8" id="main-content">
 
             <!-- ==================== 1. Dashboard View ==================== -->
-            <div id="view-dashboard" class="space-y-4 md:space-y-6">
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
-                    <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-100 flex items-center justify-between">
-                        <div><p class="text-xs md:text-sm font-medium text-slate-500 mb-1">นักเรียนทั้งหมด</p><h3 class="text-2xl md:text-3xl font-bold text-slate-800" id="stat-students">0</h3></div>
-                        <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg></div>
-                    </div>
-                    <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-100 flex items-center justify-between">
-                        <div><p class="text-xs md:text-sm font-medium text-slate-500 mb-1">วิชาทั้งหมด</p><h3 class="text-2xl md:text-3xl font-bold text-slate-800" id="stat-subjects">0</h3></div>
-                        <div class="w-12 h-12 rounded-full bg-purple-50 flex items-center justify-center text-purple-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg></div>
-                    </div>
-                    <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-100 flex items-center justify-between">
-                        <div><p class="text-xs md:text-sm font-medium text-slate-500 mb-1">การเช็คชื่อวันนี้</p><h3 class="text-2xl md:text-3xl font-bold text-slate-800" id="stat-attendance-today">0 <span class="text-sm font-normal text-slate-500">คาบ</span></h3></div>
-                        <div class="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center text-green-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
-                    </div>
-                </div>
-
-                <!-- เช็คชื่อด่วน 1 คลิก ตามคาบเรียนปัจจุบัน -->
-                <div id="dashboard-quick-checkin" class="bg-white rounded-xl shadow-sm p-5 border border-slate-100 space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                        <div class="flex items-center gap-2">
-                            <span class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-sm">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                            </span>
-                            <div>
-                                <h4 class="font-bold text-slate-800 text-sm md:text-base">เช็คชื่อด่วนใน 1 คลิก (ตามเวลาปัจจุบัน)</h4>
-                                <p id="current-period-subtitle" class="text-xs text-slate-500">กำลังตรวจสอบเวลาคาบเรียน...</p>
+            <div id="view-dashboard" class="space-y-4 md:space-y-5">
+                <!-- 1. พระเอกด้านบนสุด: เช็คชื่อด่วน 1 คลิก & ตารางสอนวันนี้ -->
+                <div id="dashboard-quick-checkin" class="bg-white rounded-2xl shadow-md border border-blue-100 overflow-hidden">
+                    <div class="bg-gradient-to-r from-blue-600 via-blue-600 to-indigo-600 text-white p-4 sm:p-5 space-y-3">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <span class="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-sm text-white flex items-center justify-center shadow-inner flex-shrink-0">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                </span>
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <h3 class="font-bold text-base sm:text-lg tracking-tight">เช็คชื่อด่วนใน 1 คลิก</h3>
+                                        <span id="current-period-badge" class="text-[11px] sm:text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/20 text-white border border-white/30">--:-- น.</span>
+                                    </div>
+                                    <p id="current-period-subtitle" class="text-xs sm:text-sm text-blue-100 mt-0.5">กำลังตรวจสอบเวลาคาบเรียน...</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 ml-auto">
+                                <button type="button" id="btn-toggle-all-quick" onclick="toggleAllQuickRooms()" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-colors">ดูทุกห้อง</button>
                             </div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <span id="current-period-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">--:-- น.</span>
-                            <button type="button" id="btn-toggle-all-quick" onclick="toggleAllQuickRooms()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">ดูทุกห้อง</button>
+
+                        <!-- แถบความคืบหน้าการเช็คชื่อวันนี้ -->
+                        <div class="bg-white/10 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center gap-3">
+                            <span id="dash-today-date-label" class="text-xs font-medium text-blue-100">วันนี้</span>
+                            <div class="flex-1 min-w-[120px] h-2 bg-white/20 rounded-full overflow-hidden">
+                                <div id="dash-today-progress-bar" class="h-full bg-emerald-300 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <span id="dash-today-progress-text" class="text-xs font-bold text-white whitespace-nowrap">เช็คแล้ว 0 คาบ</span>
                         </div>
                     </div>
-                    <div id="current-period-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-                    <div id="today-quick-rooms-wrapper" class="hide pt-3 border-t border-slate-100 space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <span id="today-quick-title" class="text-xs font-semibold text-blue-700">📅 ตารางสอนวันนี้ทั้งหมด (คลิกเพื่อเช็คชื่อได้ทันที)</span>
-                            <span id="today-quick-count" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">0 คาบ</span>
+
+                    <div class="p-4 sm:p-5 space-y-4">
+                        <div id="current-period-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+                        <div id="today-quick-rooms-wrapper" class="hide pt-3.5 border-t border-slate-100 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="today-quick-title" class="text-xs sm:text-sm font-bold text-blue-700">📅 ตารางสอนวันนี้ทั้งหมด (คลิกเพื่อเช็คชื่อได้ทันที)</span>
+                                <span id="today-quick-count" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">0 คาบ</span>
+                            </div>
+                            <div id="today-quick-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
                         </div>
-                        <div id="today-quick-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-                    </div>
-                    <div id="all-quick-rooms-wrapper" class="hide pt-3 border-t border-slate-100 space-y-2">
-                        <div class="text-xs font-semibold text-slate-500">ห้องเรียนทั้งหมดที่ผูกคาบไว้ (คลิกเพื่อเช็คชื่อได้ทันที)</div>
-                        <div id="all-quick-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+                        <div id="all-quick-rooms-wrapper" class="hide pt-3.5 border-t border-slate-100 space-y-2.5">
+                            <div class="text-xs font-semibold text-slate-500">ห้องเรียนทั้งหมดที่ผูกคาบไว้ (คลิกเพื่อเช็คชื่อได้ทันที)</div>
+                            <div id="all-quick-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- ปุ่มลัดเมนูด่วน -->
-                <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-100">
-                    <h4 class="font-semibold text-slate-700 mb-3 text-sm md:text-base">เมนูด่วน</h4>
-                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                        <button type="button" onclick="nav('attendance')" class="p-4 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 flex flex-col items-center justify-center gap-2 transition-colors">
-                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
-                            <span class="text-xs sm:text-sm font-medium">เช็คชื่อนักเรียน</span>
+                <!-- 2. สรุปภาพรวมการมาเรียนวันนี้ (Today's Snapshot) + ข้อมูลระบบกะทัดรัด -->
+                <div id="dashboard-today-summary" class="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-slate-100 space-y-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <h4 class="font-bold text-slate-800 text-sm sm:text-base">📊 สรุปภาพรวมการมาเรียนวันนี้</h4>
+                            <span id="dash-today-rate-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">ยังไม่มีการเช็คชื่อ</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs text-slate-500">
+                            <span class="px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200">นักเรียน <strong id="stat-students" class="text-slate-800">0</strong></span>
+                            <span class="px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200">วิชา <strong id="stat-subjects" class="text-slate-800">0</strong></span>
+                            <span class="px-2 py-0.5 rounded-lg bg-green-50 border border-green-200 text-green-700">เช็ควันนี้ <strong id="stat-attendance-today">0 <span class="font-normal">คาบ</span></strong></span>
+                        </div>
+                    </div>
+
+                    <!-- แถบสัดส่วนสถานะวันนี้ -->
+                    <div id="dash-today-bar" class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex"></div>
+
+                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+                        <div class="p-2.5 rounded-xl bg-green-50/80 border border-green-100">
+                            <div class="text-[11px] text-green-700 font-medium">✅ มาเรียน</div>
+                            <div id="dash-today-present" class="text-lg sm:text-xl font-bold text-green-700">0</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-red-50/80 border border-red-100">
+                            <div class="text-[11px] text-red-700 font-medium">❌ ขาดเรียน</div>
+                            <div id="dash-today-absent" class="text-lg sm:text-xl font-bold text-red-600">0</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-amber-50/80 border border-amber-100">
+                            <div class="text-[11px] text-amber-700 font-medium">⏰ มาสาย</div>
+                            <div id="dash-today-late" class="text-lg sm:text-xl font-bold text-amber-600">0</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-sky-50/80 border border-sky-100">
+                            <div class="text-[11px] text-sky-700 font-medium">📝 ลา/ป่วย</div>
+                            <div id="dash-today-leave" class="text-lg sm:text-xl font-bold text-sky-600">0</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-purple-50/80 border border-purple-100">
+                            <div class="text-[11px] text-purple-700 font-medium">🎯 กิจกรรม</div>
+                            <div id="dash-today-activity" class="text-lg sm:text-xl font-bold text-purple-600">0</div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-rose-50/80 border border-rose-100">
+                            <div class="text-[11px] text-rose-700 font-medium">🚫 หนีเรียน</div>
+                            <div id="dash-today-skip" class="text-lg sm:text-xl font-bold text-rose-700">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. กล่องแจ้งเตือนอัจฉริยะ 2 ฝั่ง: รายชื่อขาด/ลา/สายวันนี้ + เฝ้าระวังเสี่ยง มส. -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5">
+                    <!-- รายชื่อนักเรียนที่ขาด / ลา / สาย / หนีเรียน วันนี้ -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col overflow-hidden">
+                        <div class="p-4 border-b border-slate-100 bg-amber-50/50 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <h4 class="font-bold text-slate-800 text-sm sm:text-base">⚠️ ขาด / ลา / สาย / หนี วันนี้</h4>
+                                <span id="dash-exceptions-count" class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0 รายการ</span>
+                            </div>
+                            <button type="button" onclick="copyTodayExceptionsForLine()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors">
+                                📋 คัดลอกสรุปทั้งวัน
+                            </button>
+                        </div>
+                        <div id="dash-today-exceptions-list" class="p-3 sm:p-4 space-y-2 max-h-80 overflow-y-auto divide-y divide-slate-100">
+                            <div class="text-center py-6 text-xs sm:text-sm text-slate-400">กำลังโหลดข้อมูล...</div>
+                        </div>
+                    </div>
+
+                    <!-- เฝ้าระวังนักเรียนเสี่ยง มส. (เวลาเรียน < 80%) -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col overflow-hidden">
+                        <div class="p-4 border-b border-slate-100 bg-rose-50/50 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <h4 class="font-bold text-slate-800 text-sm sm:text-base">🚨 เฝ้าระวังเสี่ยง มส. (&lt; 80%)</h4>
+                                <span id="dash-risk-count" class="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">0 คน</span>
+                            </div>
+                            <select id="dash-risk-subject" onchange="renderDashboardRiskStudents()" class="border border-rose-200 bg-white rounded-lg px-2.5 py-1 text-xs font-medium text-slate-700 outline-none focus:border-rose-400 max-w-[180px]">
+                                <option value="">-- ทุกวิชา --</option>
+                            </select>
+                        </div>
+                        <div id="dash-risk-list" class="p-3 sm:p-4 space-y-2 max-h-80 overflow-y-auto divide-y divide-slate-100">
+                            <div class="text-center py-6 text-xs sm:text-sm text-slate-400">กำลังวิเคราะห์ข้อมูล...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. ปุ่มลัดเมนูด่วน (กระชับด้านล่าง ไม่แย่งพื้นที่ด้านบน) -->
+                <div class="bg-white rounded-2xl shadow-sm p-3.5 sm:p-4 border border-slate-100">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <h4 class="font-semibold text-slate-600 text-xs sm:text-sm">เมนูด่วน</h4>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        <button type="button" onclick="nav('attendance')" class="px-3 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 flex items-center justify-center gap-2 transition-colors">
+                            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                            <span class="text-xs font-semibold">เช็คชื่อนักเรียน</span>
                         </button>
-                        <button type="button" onclick="nav('students')" class="p-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 flex flex-col items-center justify-center gap-2 transition-colors">
-                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
-                            <span class="text-xs sm:text-sm font-medium">เพิ่ม/จัดการนักเรียน</span>
+                        <button type="button" onclick="nav('students')" class="px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 flex items-center justify-center gap-2 transition-colors">
+                            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
+                            <span class="text-xs font-semibold">จัดการนักเรียน</span>
                         </button>
-                        <button type="button" onclick="nav('subjects')" class="p-4 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 flex flex-col items-center justify-center gap-2 transition-colors">
-                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-                            <span class="text-xs sm:text-sm font-medium">จัดการรายวิชา</span>
+                        <button type="button" onclick="nav('subjects')" class="px-3 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 flex items-center justify-center gap-2 transition-colors">
+                            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                            <span class="text-xs font-semibold">จัดการรายวิชา</span>
                         </button>
-                        <button type="button" onclick="nav('report')" class="p-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 flex flex-col items-center justify-center gap-2 transition-colors">
-                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                            <span class="text-xs sm:text-sm font-medium">ดูรายงานสรุป</span>
+                        <button type="button" onclick="nav('report')" class="px-3 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 flex items-center justify-center gap-2 transition-colors">
+                            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            <span class="text-xs font-semibold">รายงานสรุป</span>
                         </button>
-                        <button type="button" onclick="nav('history')" class="col-span-2 sm:col-span-1 p-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex flex-col items-center justify-center gap-2 transition-colors">
-                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            <span class="text-xs sm:text-sm font-medium">ประวัติเช็คชื่อ</span>
+                        <button type="button" onclick="nav('history')" class="col-span-2 sm:col-span-1 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center gap-2 transition-colors">
+                            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <span class="text-xs font-semibold">ประวัติเช็คชื่อ</span>
                         </button>
                     </div>
                 </div>
@@ -1040,12 +1125,14 @@
         }
 
         function populateSubjectDropdowns() {
-            const ids = ['att-subject', 'rep-subject', 'hist-subject'];
+            const ids = ['att-subject', 'rep-subject', 'hist-subject', 'dash-risk-subject'];
             ids.forEach(elId => {
                 const el = document.getElementById(elId);
                 if (!el) return;
                 const currentVal = el.value;
-                const defaultText = elId === 'att-subject' ? '-- เลือกวิชา --' : (elId === 'hist-subject' ? '-- ทุกวิชา --' : '-- ทั้งหมด --');
+                const defaultText = elId === 'att-subject'
+                    ? '-- เลือกวิชา --'
+                    : ((elId === 'hist-subject' || elId === 'dash-risk-subject') ? '-- ทุกวิชา --' : '-- ทั้งหมด --');
                 let html = `<option value="">${defaultText}</option>`;
                 (appData.subjects || []).forEach(sub => {
                     html += `<option value="${escapeJsStr(sub.SubjectID)}">${sub.SubjectID} - ${sub.SubjectName}</option>`;
@@ -1130,9 +1217,343 @@
                 }
             });
             if (statAtt) {
-                statAtt.innerHTML = `${todaySessions.size} <span class="text-sm font-normal text-slate-500">คาบ</span>`;
+                statAtt.innerHTML = `${todaySessions.size} <span class="font-normal">คาบ</span>`;
             }
             renderQuickCheckIn();
+            renderDashboardTodaySummary();
+            renderDashboardRiskStudents();
+        }
+
+        function getStatusBadgeStyle(status) {
+            switch (status) {
+                case 'ขาดเรียน': return { label: 'ขาด', cls: 'bg-red-100 text-red-700 border-red-200', priority: 2 };
+                case 'หนีเรียน': return { label: 'หนีเรียน', cls: 'bg-rose-600 text-white border-rose-600', priority: 1 };
+                case 'ลาป่วย': return { label: 'ลาป่วย', cls: 'bg-sky-100 text-sky-700 border-sky-200', priority: 3 };
+                case 'ลา': return { label: 'ลากิจ', cls: 'bg-indigo-100 text-indigo-700 border-indigo-200', priority: 4 };
+                case 'มาสาย': return { label: 'มาสาย', cls: 'bg-amber-100 text-amber-800 border-amber-200', priority: 5 };
+                case 'กิจกรรม': return { label: 'กิจกรรม', cls: 'bg-purple-100 text-purple-700 border-purple-200', priority: 6 };
+                default: return { label: status || 'มาเรียน', cls: 'bg-green-100 text-green-700 border-green-200', priority: 7 };
+            }
+        }
+
+        function renderDashboardTodaySummary() {
+            const today = getTodayStr();
+            const todayRecords = (appData.attendance || []).filter(a => String(a.Date) === today);
+
+            let present = 0;
+            let absent = 0;
+            let late = 0;
+            let leave = 0;
+            let activity = 0;
+            let skip = 0;
+
+            const exceptions = [];
+            todayRecords.forEach(a => {
+                const st = String(a.Status || '');
+                if (st === 'มาเรียน') present++;
+                else if (st === 'ขาดเรียน') { absent++; exceptions.push(a); }
+                else if (st === 'มาสาย') { late++; exceptions.push(a); }
+                else if (st === 'ลาป่วย' || st === 'ลา') { leave++; exceptions.push(a); }
+                else if (st === 'กิจกรรม') { activity++; exceptions.push(a); }
+                else if (st === 'หนีเรียน') { skip++; exceptions.push(a); }
+            });
+
+            const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+            setTxt('dash-today-present', present);
+            setTxt('dash-today-absent', absent);
+            setTxt('dash-today-late', late);
+            setTxt('dash-today-leave', leave);
+            setTxt('dash-today-activity', activity);
+            setTxt('dash-today-skip', skip);
+
+            const total = todayRecords.length;
+            const rateBadge = document.getElementById('dash-today-rate-badge');
+            const barEl = document.getElementById('dash-today-bar');
+
+            if (total > 0) {
+                const countedPresent = present + late + activity;
+                const rate = Math.round((countedPresent / total) * 100);
+                if (rateBadge) {
+                    rateBadge.innerText = `มาเรียน ${rate}% (${countedPresent}/${total} คน-คาบ)`;
+                    rateBadge.className = rate >= 90
+                        ? 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-green-100 text-green-700'
+                        : (rate >= 75
+                            ? 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800'
+                            : 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700');
+                }
+                if (barEl) {
+                    const pct = n => ((n / total) * 100).toFixed(2) + '%';
+                    barEl.innerHTML = [
+                        present > 0 ? `<div style="width:${pct(present)}" class="bg-green-500 h-full" title="มาเรียน ${present}"></div>` : '',
+                        late > 0 ? `<div style="width:${pct(late)}" class="bg-amber-400 h-full" title="มาสาย ${late}"></div>` : '',
+                        activity > 0 ? `<div style="width:${pct(activity)}" class="bg-purple-500 h-full" title="กิจกรรม ${activity}"></div>` : '',
+                        leave > 0 ? `<div style="width:${pct(leave)}" class="bg-sky-400 h-full" title="ลา ${leave}"></div>` : '',
+                        absent > 0 ? `<div style="width:${pct(absent)}" class="bg-red-500 h-full" title="ขาด ${absent}"></div>` : '',
+                        skip > 0 ? `<div style="width:${pct(skip)}" class="bg-rose-700 h-full" title="หนีเรียน ${skip}"></div>` : ''
+                    ].join('');
+                }
+            } else {
+                if (rateBadge) {
+                    rateBadge.innerText = 'ยังไม่มีการเช็คชื่อวันนี้';
+                    rateBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500';
+                }
+                if (barEl) barEl.innerHTML = '';
+            }
+
+            // แสดงรายชื่อนักเรียนที่ขาด / ลา / สาย / หนีเรียน วันนี้
+            const listEl = document.getElementById('dash-today-exceptions-list');
+            const countEl = document.getElementById('dash-exceptions-count');
+            if (countEl) countEl.innerText = `${exceptions.length} รายการ`;
+            if (!listEl) return;
+
+            if (total === 0) {
+                listEl.innerHTML = `<div class="text-center py-6 text-xs sm:text-sm text-slate-400">วันนี้ยังไม่มีการบันทึกเช็คชื่อ — กดเลือกห้องจากกล่อง "เช็คชื่อด่วน" ด้านบนได้เลย</div>`;
+                return;
+            }
+            if (exceptions.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-6 text-xs sm:text-sm text-green-600 font-medium">🎉 เยี่ยมมาก! วันนี้นักเรียนเข้าเรียนครบทุกคน ยังไม่มีคนขาดหรือลา</div>`;
+                return;
+            }
+
+            const studentMap = new Map();
+            (appData.students || []).forEach(s => studentMap.set(String(s.StudentID).trim(), s));
+            const subjectMap = new Map();
+            (appData.subjects || []).forEach(s => subjectMap.set(String(s.SubjectID).trim(), s));
+
+            exceptions.sort((a, b) => {
+                const pa = getStatusBadgeStyle(a.Status).priority;
+                const pb = getStatusBadgeStyle(b.Status).priority;
+                if (pa !== pb) return pa - pb;
+                return String(a.Period || '').localeCompare(String(b.Period || ''), 'th');
+            });
+
+            listEl.innerHTML = exceptions.map(rec => {
+                const sid = String(rec.StudentID || '').trim();
+                const std = studentMap.get(sid);
+                const sub = subjectMap.get(String(rec.SubjectID || '').trim());
+                const badge = getStatusBadgeStyle(rec.Status);
+                const imgSrc = std ? resolveStudentImage(std.ImageURL) : '';
+                const nameText = std ? std.Name : sid;
+                const nickText = (std && std.Nickname) ? `(${std.Nickname})` : '';
+                const clsText = std ? `${std.Grade || ''}/${std.Room || ''}` : '-';
+                const subText = sub ? sub.SubjectName : rec.SubjectID;
+                const avatarHtml = imgSrc
+                    ? `<img loading="lazy" decoding="async" src="${imgSrc}" class="w-10 h-10 rounded-xl object-cover border border-slate-200 flex-shrink-0 bg-slate-100" onerror="handleImgError(this, 'small')">`
+                    : `<div class="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 text-[10px] flex-shrink-0">ไม่มีรูป</div>`;
+
+                const safeDate = escapeJsStr(rec.Date);
+                const safeSubId = escapeJsStr(rec.SubjectID);
+                const safePeriod = escapeJsStr(rec.Period);
+                const safeGrade = escapeJsStr(std ? std.Grade : '');
+                const safeRoom = escapeJsStr(std ? std.Room : '');
+
+                return `
+                    <div onclick="editAttendanceHistory('${safeDate}', '${safeSubId}', '${safePeriod}', '${safeGrade}', '${safeRoom}')" class="pt-2 first:pt-0 flex items-center gap-3 cursor-pointer hover:bg-slate-50 rounded-xl px-2 py-1.5 transition-colors">
+                        ${avatarHtml}
+                        <div class="flex-1 min-w-0">
+                            <div class="text-xs sm:text-sm font-bold text-slate-800 truncate">${nameText} <span class="text-blue-600 font-medium">${nickText}</span></div>
+                            <div class="text-[11px] text-slate-500 truncate">${clsText} • ${subText} (คาบ ${rec.Period || '-'})</div>
+                        </div>
+                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border ${badge.cls} flex-shrink-0">${badge.label}</span>
+                    </div>`;
+            }).join('');
+        }
+
+        function copyTodayExceptionsForLine() {
+            const today = getTodayStr();
+            const todayRecords = (appData.attendance || []).filter(a => String(a.Date) === today);
+            if (todayRecords.length === 0) {
+                showToast('วันนี้ยังไม่มีข้อมูลการเช็คชื่อสำหรับคัดลอก', true);
+                return;
+            }
+
+            const studentMap = new Map();
+            (appData.students || []).forEach(s => studentMap.set(String(s.StudentID).trim(), s));
+            const subjectMap = new Map();
+            (appData.subjects || []).forEach(s => subjectMap.set(String(s.SubjectID).trim(), s));
+
+            const thaiDate = new Date(today + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+            const sessionKeys = new Set();
+            let presentCount = 0;
+            let absentCount = 0;
+            let leaveCount = 0;
+            let lateCount = 0;
+            let skipCount = 0;
+            let activityCount = 0;
+            const noteLines = [];
+
+            todayRecords.forEach(a => {
+                sessionKeys.add(`${a.SubjectID}|${a.Period}`);
+                const st = String(a.Status || '');
+                const std = studentMap.get(String(a.StudentID).trim());
+                const sub = subjectMap.get(String(a.SubjectID).trim());
+                const label = `${std ? std.Name : a.StudentID}${std ? ` (${std.Grade}/${std.Room})` : ''} - ${sub ? sub.SubjectName : a.SubjectID} คาบ ${a.Period}`;
+
+                if (st === 'มาเรียน') presentCount++;
+                else if (st === 'มาสาย') { presentCount++; lateCount++; noteLines.push(`${label} [มาสาย]`); }
+                else if (st === 'กิจกรรม') { presentCount++; activityCount++; noteLines.push(`${label} [กิจกรรม]`); }
+                else if (st === 'ขาดเรียน') { absentCount++; noteLines.push(`${label} [ขาด]`); }
+                else if (st === 'ลาป่วย') { leaveCount++; noteLines.push(`${label} [ลาป่วย]`); }
+                else if (st === 'ลา') { leaveCount++; noteLines.push(`${label} [ลากิจ]`); }
+                else if (st === 'หนีเรียน') { skipCount++; noteLines.push(`${label} [หนีเรียน]`); }
+            });
+
+            let summaryLine = `✅ มาเรียน: ${presentCount} | ❌ ขาด: ${absentCount} | 📝 ลา: ${leaveCount}`;
+            if (lateCount > 0) summaryLine += ` | ⏰ สาย: ${lateCount}`;
+            if (skipCount > 0) summaryLine += ` | 🚫 หนีเรียน: ${skipCount}`;
+            if (activityCount > 0) summaryLine += ` | 🎯 กิจกรรม: ${activityCount}`;
+
+            const text = [
+                `📊 สรุปการเข้าเรียนประจำวัน (${thaiDate})`,
+                `📚 เช็คชื่อแล้วทั้งหมด ${sessionKeys.size} คาบ`,
+                summaryLine,
+                noteLines.length > 0
+                    ? `รายชื่อผู้ไม่มาเรียน/หมายเหตุ:\n${noteLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`
+                    : `รายชื่อผู้ไม่มาเรียน: ไม่มี (มาเรียนครบทุกคน)`
+            ].join('\n');
+
+            const ta = document.getElementById('line-summary-text');
+            const statusEl = document.getElementById('line-copy-status');
+            if (ta) ta.value = text;
+            document.getElementById('modal-line-summary').classList.remove('hide');
+
+            const copied = copyTextToClipboard(text);
+            if (statusEl) {
+                statusEl.innerText = copied
+                    ? '✅ คัดลอกสรุปประจำวันลงคลิปบอร์ดแล้ว! นำไปกดวาง (Paste) ในแอป LINE ได้เลย'
+                    : 'กดปุ่ม "คัดลอกข้อความ" ด้านล่างเพื่อคัดลอกไปวางใน LINE';
+            }
+            if (copied) showToast('คัดลอกสรุปประจำวันส่ง LINE เรียบร้อยแล้ว!');
+        }
+
+        function renderDashboardRiskStudents() {
+            const listEl = document.getElementById('dash-risk-list');
+            const countEl = document.getElementById('dash-risk-count');
+            const subFilterEl = document.getElementById('dash-risk-subject');
+            if (!listEl) return;
+
+            const selectedSubId = subFilterEl ? subFilterEl.value : '';
+            const allAtt = appData.attendance || [];
+
+            if (allAtt.length === 0) {
+                if (countEl) countEl.innerText = '0 คน';
+                listEl.innerHTML = `<div class="text-center py-6 text-xs sm:text-sm text-slate-400">${isGasEnvironment && !isFullAttendanceLoaded ? 'กำลังโหลดประวัติเช็คชื่อเพื่อวิเคราะห์...' : 'ยังไม่มีประวัติการเช็คชื่อในระบบ'}</div>`;
+                return;
+            }
+
+            const studentMap = new Map();
+            (appData.students || []).forEach(s => studentMap.set(String(s.StudentID).trim(), s));
+
+            // นับรายคาบแบบแยกคาบคู่ (สูตรเดียวกับหน้า "รายงาน" 100%)
+            const seenSlot = new Map();
+            allAtt.forEach(a => {
+                if (selectedSubId && String(a.SubjectID).trim() !== String(selectedSubId).trim()) return;
+                const sid = String(a.StudentID || '').trim();
+                if (!sid) return;
+                const periods = parsePeriodList(a.Period);
+                periods.forEach(p => {
+                    const slotKey = `${sid}|${a.Date}|${a.SubjectID}|${p}`;
+                    seenSlot.set(slotKey, { sid: sid, status: String(a.Status || '') });
+                });
+            });
+
+            const statsByStudent = new Map();
+            seenSlot.forEach(entry => {
+                if (!statsByStudent.has(entry.sid)) {
+                    statsByStudent.set(entry.sid, { sid: entry.sid, total: 0, present: 0, absent: 0, skip: 0, leave: 0 });
+                }
+                const stObj = statsByStudent.get(entry.sid);
+                stObj.total++;
+                if (entry.status === 'มาเรียน' || entry.status === 'มาสาย' || entry.status === 'กิจกรรม') {
+                    stObj.present++;
+                } else if (entry.status === 'ขาดเรียน') {
+                    stObj.absent++;
+                } else if (entry.status === 'หนีเรียน') {
+                    stObj.skip++;
+                } else if (entry.status === 'ลาป่วย' || entry.status === 'ลา') {
+                    stObj.leave++;
+                }
+            });
+
+            const riskList = [];
+            statsByStudent.forEach(stObj => {
+                if (stObj.total <= 0) return;
+                const percent = Math.round((stObj.present / stObj.total) * 100);
+                if (percent < 80) {
+                    const std = studentMap.get(stObj.sid);
+                    riskList.push({
+                        sid: stObj.sid,
+                        std: std,
+                        percent: percent,
+                        total: stObj.total,
+                        absent: stObj.absent,
+                        skip: stObj.skip,
+                        leave: stObj.leave
+                    });
+                }
+            });
+
+            riskList.sort((a, b) => {
+                if (a.percent !== b.percent) return a.percent - b.percent;
+                return (b.absent + b.skip) - (a.absent + a.skip);
+            });
+
+            if (countEl) countEl.innerText = `${riskList.length} คน`;
+
+            if (riskList.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-6 text-xs sm:text-sm text-green-600 font-medium">🎉 ยอดเยี่ยม! ยังไม่มีนักเรียนที่เวลาเรียนต่ำกว่า 80%</div>`;
+                return;
+            }
+
+            const safeSubId = escapeJsStr(selectedSubId);
+            listEl.innerHTML = riskList.slice(0, 20).map(item => {
+                const std = item.std;
+                const imgSrc = std ? resolveStudentImage(std.ImageURL) : '';
+                const nameText = std ? std.Name : item.sid;
+                const nickText = (std && std.Nickname) ? `(${std.Nickname})` : '';
+                const clsText = std ? `${std.Grade || ''}/${std.Room || ''}` : '-';
+                const avatarHtml = imgSrc
+                    ? `<img loading="lazy" decoding="async" src="${imgSrc}" class="w-10 h-10 rounded-xl object-cover border border-slate-200 flex-shrink-0 bg-slate-100" onerror="handleImgError(this, 'small')">`
+                    : `<div class="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 text-[10px] flex-shrink-0">ไม่มีรูป</div>`;
+
+                const pctCls = item.percent < 60
+                    ? 'bg-red-600 text-white'
+                    : 'bg-amber-100 text-amber-800 border border-amber-300';
+
+                const detailParts = [];
+                if (item.absent > 0) detailParts.push(`ขาด ${item.absent}`);
+                if (item.skip > 0) detailParts.push(`หนี ${item.skip}`);
+                if (item.leave > 0) detailParts.push(`ลา ${item.leave}`);
+                const detailText = `${clsText} • ${detailParts.join(' • ') || 'ขาดเรียน'} (จาก ${item.total} คาบ)`;
+
+                return `
+                    <div class="pt-2 first:pt-0 flex items-center gap-3 px-2 py-1.5 rounded-xl hover:bg-slate-50 transition-colors">
+                        ${avatarHtml}
+                        <div class="flex-1 min-w-0">
+                            <div class="text-xs sm:text-sm font-bold text-slate-800 truncate">${nameText} <span class="text-blue-600 font-medium">${nickText}</span></div>
+                            <div class="text-[11px] text-slate-500 truncate">${detailText}</div>
+                        </div>
+                        <span class="text-xs font-bold px-2 py-1 rounded-lg ${pctCls} flex-shrink-0">${item.percent}%</span>
+                        <button type="button" onclick="openStudentRiskReport('${escapeJsStr(item.sid)}', '${safeSubId}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 flex-shrink-0 transition-colors">ดูรายงาน</button>
+                    </div>`;
+            }).join('');
+        }
+
+        function openStudentRiskReport(studentId, subjectId) {
+            nav('report');
+            const subEl = document.getElementById('rep-subject');
+            const gradeEl = document.getElementById('rep-grade');
+            const roomEl = document.getElementById('rep-room');
+            const startEl = document.getElementById('rep-start');
+            const endEl = document.getElementById('rep-end');
+            const searchEl = document.getElementById('rep-search');
+            if (subEl) subEl.value = subjectId || '';
+            if (gradeEl) gradeEl.value = '';
+            if (roomEl) roomEl.value = '';
+            if (startEl) startEl.value = '';
+            if (endEl) endEl.value = '';
+            if (searchEl) searchEl.value = studentId || '';
+            generateReport();
         }
 
         function getCurrentPeriodSchedule() {
@@ -1210,21 +1631,28 @@
                 : `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 font-medium">ยังไม่ระบุวัน</span>`;
 
             const borderStyle = isCurrent
-                ? 'border-blue-300 bg-gradient-to-br from-blue-50/80 to-white hover:border-blue-500'
-                : 'border-slate-200 bg-white hover:border-blue-400';
+                ? 'border-2 border-blue-500 bg-gradient-to-br from-blue-50 via-white to-indigo-50/70 shadow-md hover:shadow-lg hover:border-blue-600'
+                : 'border border-slate-200 bg-white hover:border-blue-400 shadow-sm hover:shadow-md';
+
+            const ctaBar = isCurrent
+                ? (isCheckedToday
+                    ? `<div class="mt-1 pt-2 border-t border-green-100 flex items-center justify-between text-xs font-semibold text-green-700 w-full"><span>บันทึกคาบนี้แล้ว</span><span class="px-2.5 py-1 rounded-lg bg-green-100 text-green-800">✏️ เปิดแก้ไข →</span></div>`
+                    : `<div class="mt-1 pt-2 border-t border-blue-100 flex items-center justify-between text-xs font-bold text-blue-700 w-full"><span>⚡ คาบเรียนตอนนี้</span><span class="px-3 py-1 rounded-lg bg-blue-600 text-white shadow-sm">เช็คชื่อเลย →</span></div>`)
+                : '';
 
             return `
-                <button type="button" onclick="quickCheckIn('${escapeJsStr(grp.subjectId)}', '${escapeJsStr(grp.grade)}', '${escapeJsStr(grp.room)}', '${escapeJsStr(grp.period)}')" class="text-left p-4 rounded-xl border ${borderStyle} shadow-sm hover:shadow-md transition-all flex flex-col gap-2 active:scale-[0.98]">
+                <button type="button" onclick="quickCheckIn('${escapeJsStr(grp.subjectId)}', '${escapeJsStr(grp.grade)}', '${escapeJsStr(grp.room)}', '${escapeJsStr(grp.period)}')" class="text-left p-4 rounded-xl ${borderStyle} transition-all flex flex-col gap-2 active:scale-[0.98]">
                     <div class="flex items-start justify-between gap-2 w-full">
-                        <div class="font-bold text-slate-800 text-sm truncate">${grp.subjectId} ${grp.subjectName}</div>
+                        <div class="font-bold text-slate-800 text-sm sm:text-base truncate">${grp.subjectId} ${grp.subjectName}</div>
                         ${statusBadge}
                     </div>
-                    <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs w-full">
                         <span class="px-2 py-0.5 rounded-md bg-slate-800 text-white font-semibold">${grp.grade}/${grp.room}</span>
                         ${dayBadge}
                         <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">${grp.period ? 'คาบ ' + grp.period : 'ยังไม่ระบุคาบ'}</span>
-                        <span class="text-slate-500 ml-auto">${grp.studentIds.size} คน</span>
+                        <span class="text-slate-500 ml-auto font-medium">${grp.studentIds.size} คน</span>
                     </div>
+                    ${ctaBar}
                 </button>`;
         }
 
@@ -1236,20 +1664,26 @@
             if (!curCardsEl || !allCardsEl) return;
 
             const { nowText, todayDayName, period } = getCurrentPeriodSchedule();
+            const nowThaiDate = new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+            const dateLabelEl = document.getElementById('dash-today-date-label');
+            if (dateLabelEl) dateLabelEl.innerText = `📅 ${nowThaiDate}`;
+
             if (badgeEl) {
-                badgeEl.innerText = period ? `วัน${todayDayName} • ${period.label} (${nowText})` : `วัน${todayDayName} • นอกเวลาคาบ (${nowText})`;
+                badgeEl.innerText = period ? `${period.label} • ${nowText}` : `นอกเวลาคาบ • ${nowText}`;
             }
             if (subEl) {
                 subEl.innerText = period
-                    ? `ขณะนี้ตรงกับ วัน${todayDayName} ${period.label} เวลา ${period.timeText}`
-                    : `ขณะนี้ วัน${todayDayName} เวลา ${nowText} (พักกลางวันหรือนอกเวลาเรียน — กด "ดูทุกห้อง" เพื่อเลือกเช็คชื่อได้)`;
+                    ? `กำลังอยู่ใน ${period.label} (${period.timeText}) — แตะการ์ดด้านล่างเพื่อเช็คชื่อได้ทันที`
+                    : `ขณะนี้เวลา ${nowText} (พักกลางวันหรือนอกเวลาเรียน — เลือกห้องจากตารางสอนวันนี้หรือกด "ดูทุกห้อง")`;
             }
 
             const today = getTodayStr();
             const todayCheckedMap = new Map();
+            const todaySessionKeys = new Set();
             (appData.attendance || []).forEach(a => {
                 if (String(a.Date) === today) {
                     const key = `${String(a.SubjectID).trim()}|${String(a.Period).trim()}`;
+                    todaySessionKeys.add(key);
                     if (!todayCheckedMap.has(key)) todayCheckedMap.set(key, new Set());
                     todayCheckedMap.get(key).add(String(a.StudentID).trim());
                 }
@@ -1269,12 +1703,33 @@
                 curCardsEl.innerHTML = `<div class="col-span-full p-4 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-xs sm:text-sm text-slate-500 text-center">${emptyText}</div>`;
             }
 
-            // แสดงตารางสอน "วันนี้ทั้งหมด" เรียงตามคาบ เพื่อให้ครูกดเตรียมเช็คชื่อล่วงหน้าได้แม้เป็นช่วงพัก
+            // แสดงตารางสอน "วันนี้ทั้งหมด" เรียงตามคาบ พร้อมอัปเดตแถบความคืบหน้าวันนี้
             const todayWrap = document.getElementById('today-quick-rooms-wrapper');
             const todayCardsEl = document.getElementById('today-quick-cards');
             const todayTitleEl = document.getElementById('today-quick-title');
             const todayCountEl = document.getElementById('today-quick-count');
             const todayGroups = allGroups.filter(g => g.dayOfWeek === todayDayName);
+
+            const progBarEl = document.getElementById('dash-today-progress-bar');
+            const progTextEl = document.getElementById('dash-today-progress-text');
+            if (todayGroups.length > 0) {
+                let checkedCount = 0;
+                todayGroups.forEach(g => {
+                    const checkedSids = todayCheckedMap.get(`${g.subjectId}|${g.period}`);
+                    if (checkedSids) {
+                        for (const sid of g.studentIds) {
+                            if (checkedSids.has(sid)) { checkedCount++; break; }
+                        }
+                    }
+                });
+                const pct = Math.round((checkedCount / todayGroups.length) * 100);
+                if (progBarEl) progBarEl.style.width = `${pct}%`;
+                if (progTextEl) progTextEl.innerText = `เช็คแล้ว ${checkedCount} / ${todayGroups.length} คาบ (${pct}%)`;
+            } else {
+                if (progBarEl) progBarEl.style.width = todaySessionKeys.size > 0 ? '100%' : '0%';
+                if (progTextEl) progTextEl.innerText = `เช็คแล้ว ${todaySessionKeys.size} คาบวันนี้`;
+            }
+
             if (todayWrap && todayCardsEl) {
                 if (todayGroups.length > 0) {
                     todayWrap.classList.remove('hide');
@@ -3390,7 +3845,7 @@
             const titleEl = document.getElementById('page-title');
             if (titleEl) titleEl.innerText = titles[view] || 'ระบบเช็คชื่อ';
 
-            if (view === 'dashboard') renderQuickCheckIn();
+            if (view === 'dashboard') updateDashboard();
             if (view === 'students') renderStudents();
             if (view === 'subjects') renderSubjects();
             if (view === 'history') renderAttendanceHistory();
