@@ -1,0 +1,3128 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ระบบเช็คชื่อนักเรียน</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .tab-active { background-color: #EFF6FF; color: #1D4ED8; border-right: 4px solid #1D4ED8; font-weight: 600; }
+        .bottom-nav-active { color: #1D4ED8; font-weight: 600; }
+        .bottom-nav-active svg { stroke: #1D4ED8; transform: scale(1.1); }
+        .hide { display: none !important; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .modal-bg { background-color: rgba(15, 23, 42, 0.65); }
+        @media print {
+            body, main, #main-content { height: auto !important; overflow: visible !important; background: white !important; padding: 0 !important; }
+            #sidebar, header, nav, #mobile-bottom-nav, #report-filter-form, #toast, #error-banner { display: none !important; }
+            #view-report { display: block !important; }
+            .overflow-x-auto { max-height: none !important; overflow: visible !important; }
+            table { width: 100% !important; border-collapse: collapse !important; font-size: 11px !important; }
+            th, td { border: 1px solid #cbd5e1 !important; padding: 4px 6px !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen overflow-hidden flex flex-col md:flex-row">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-30 hide md:hidden transition-opacity"></div>
+
+    <!-- Sidebar (Desktop & Slide-over Mobile) -->
+    <aside class="w-64 bg-white shadow-xl flex flex-col z-40 h-full flex-shrink-0 transition-transform duration-300 transform -translate-x-full md:translate-x-0 fixed md:relative" id="sidebar">
+        <div class="h-16 flex items-center justify-between px-6 border-b border-slate-100">
+            <h1 class="text-xl font-bold text-blue-600 flex items-center gap-2">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                ระบบเช็คชื่อ
+            </h1>
+            <button type="button" onclick="toggleSidebar()" class="md:hidden text-slate-400 hover:text-slate-600 p-1">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <nav class="flex-1 py-4 overflow-y-auto">
+            <ul class="space-y-1">
+                <li><button type="button" onclick="nav('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-6 py-3.5 text-left text-slate-600 hover:bg-slate-50 transition-colors tab-active"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>แดชบอร์ด</button></li>
+                <li><button type="button" onclick="nav('attendance')" id="nav-attendance" class="w-full flex items-center gap-3 px-6 py-3.5 text-left text-slate-600 hover:bg-slate-50 transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>เช็คชื่อนักเรียน</button></li>
+                <li><button type="button" onclick="nav('students')" id="nav-students" class="w-full flex items-center gap-3 px-6 py-3.5 text-left text-slate-600 hover:bg-slate-50 transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>จัดการนักเรียน</button></li>
+                <li><button type="button" onclick="nav('subjects')" id="nav-subjects" class="w-full flex items-center gap-3 px-6 py-3.5 text-left text-slate-600 hover:bg-slate-50 transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>จัดการวิชา</button></li>
+                <li><button type="button" onclick="nav('report')" id="nav-report" class="w-full flex items-center gap-3 px-6 py-3.5 text-left text-slate-600 hover:bg-slate-50 transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>รายงาน</button></li>
+                <li><button type="button" onclick="nav('history')" id="nav-history" class="w-full flex items-center gap-3 px-6 py-3.5 text-left text-slate-600 hover:bg-slate-50 transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>ประวัติการเช็คชื่อ</button></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden relative w-full pb-16 md:pb-0">
+        <!-- Header -->
+        <header class="h-14 md:h-16 bg-white shadow-sm flex items-center justify-between px-4 lg:px-8 z-10 flex-shrink-0">
+            <div class="flex items-center">
+                <button type="button" onclick="toggleSidebar()" class="mr-3 md:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
+                <h2 id="page-title" class="text-lg md:text-xl font-semibold text-slate-800 truncate">แดชบอร์ด</h2>
+            </div>
+            <div class="flex items-center gap-2">
+                <div id="connection-status" class="flex items-center gap-1.5 text-xs md:text-sm font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                    <span class="relative flex h-2.5 w-2.5"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-slate-500"></span></span>กำลังโหลด...
+                </div>
+                <button type="button" onclick="forceReloadData()" title="ล้าง Cache และดึงข้อมูลสดจาก Google Sheets ทันที" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Error Banner -->
+        <div id="error-banner" class="hide bg-red-600 text-white px-4 py-3 flex justify-between items-center shadow-md z-20">
+            <div class="flex items-center gap-2 text-xs md:text-sm">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span id="error-banner-msg">เกิดข้อผิดพลาดในการเชื่อมต่อ</span>
+            </div>
+            <button type="button" onclick="document.getElementById('error-banner').classList.add('hide')" class="text-white hover:text-red-200 font-bold ml-2 px-2">✕</button>
+        </div>
+
+        <!-- Dynamic Content Area -->
+        <div class="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-8" id="main-content">
+
+            <!-- ==================== 1. Dashboard View ==================== -->
+            <div id="view-dashboard" class="space-y-4 md:space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
+                    <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-100 flex items-center justify-between">
+                        <div><p class="text-xs md:text-sm font-medium text-slate-500 mb-1">นักเรียนทั้งหมด</p><h3 class="text-2xl md:text-3xl font-bold text-slate-800" id="stat-students">0</h3></div>
+                        <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg></div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-100 flex items-center justify-between">
+                        <div><p class="text-xs md:text-sm font-medium text-slate-500 mb-1">วิชาทั้งหมด</p><h3 class="text-2xl md:text-3xl font-bold text-slate-800" id="stat-subjects">0</h3></div>
+                        <div class="w-12 h-12 rounded-full bg-purple-50 flex items-center justify-center text-purple-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg></div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-100 flex items-center justify-between">
+                        <div><p class="text-xs md:text-sm font-medium text-slate-500 mb-1">การเช็คชื่อวันนี้</p><h3 class="text-2xl md:text-3xl font-bold text-slate-800" id="stat-attendance-today">0 <span class="text-sm font-normal text-slate-500">คาบ</span></h3></div>
+                        <div class="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center text-green-600"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
+                    </div>
+                </div>
+
+                <!-- เช็คชื่อด่วน 1 คลิก ตามคาบเรียนปัจจุบัน -->
+                <div id="dashboard-quick-checkin" class="bg-white rounded-xl shadow-sm p-5 border border-slate-100 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-sm">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                            </span>
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-sm md:text-base">เช็คชื่อด่วนใน 1 คลิก (ตามเวลาปัจจุบัน)</h4>
+                                <p id="current-period-subtitle" class="text-xs text-slate-500">กำลังตรวจสอบเวลาคาบเรียน...</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="current-period-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">--:-- น.</span>
+                            <button type="button" id="btn-toggle-all-quick" onclick="toggleAllQuickRooms()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">ดูทุกห้อง</button>
+                        </div>
+                    </div>
+                    <div id="current-period-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                    <div id="all-quick-rooms-wrapper" class="hide pt-3 border-t border-slate-100 space-y-2">
+                        <div class="text-xs font-semibold text-slate-500">ห้องเรียนทั้งหมดที่ผูกคาบไว้ (คลิกเพื่อเช็คชื่อได้ทันที)</div>
+                        <div id="all-quick-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                    </div>
+                </div>
+
+                <!-- ปุ่มลัดเมนูด่วน -->
+                <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-100">
+                    <h4 class="font-semibold text-slate-700 mb-3 text-sm md:text-base">เมนูด่วน</h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                        <button type="button" onclick="nav('attendance')" class="p-4 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 flex flex-col items-center justify-center gap-2 transition-colors">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                            <span class="text-xs sm:text-sm font-medium">เช็คชื่อนักเรียน</span>
+                        </button>
+                        <button type="button" onclick="nav('students')" class="p-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 flex flex-col items-center justify-center gap-2 transition-colors">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
+                            <span class="text-xs sm:text-sm font-medium">เพิ่ม/จัดการนักเรียน</span>
+                        </button>
+                        <button type="button" onclick="nav('subjects')" class="p-4 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 flex flex-col items-center justify-center gap-2 transition-colors">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                            <span class="text-xs sm:text-sm font-medium">จัดการรายวิชา</span>
+                        </button>
+                        <button type="button" onclick="nav('report')" class="p-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 flex flex-col items-center justify-center gap-2 transition-colors">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            <span class="text-xs sm:text-sm font-medium">ดูรายงานสรุป</span>
+                        </button>
+                        <button type="button" onclick="nav('history')" class="col-span-2 sm:col-span-1 p-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex flex-col items-center justify-center gap-2 transition-colors">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <span class="text-xs sm:text-sm font-medium">ประวัติเช็คชื่อ</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== 2. Attendance View ==================== -->
+            <div id="view-attendance" class="hide space-y-4">
+                <div class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100">
+                    <div id="attendance-filter-form" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 items-end">
+                        <div class="col-span-2 sm:col-span-1 md:col-span-2">
+                            <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">วิชาที่สอน</label>
+                            <select id="att-subject" class="w-full border-slate-300 rounded-lg bg-slate-50 border p-2.5 text-sm outline-none focus:border-blue-500" onchange="updateAttendanceFilters()"><option value="">-- เลือกวิชา --</option></select>
+                        </div>
+                        <div class="col-span-1">
+                            <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">ชั้น</label>
+                            <select id="att-grade" onchange="updateAttendanceFilters()" class="w-full border-slate-300 rounded-lg bg-slate-50 border p-2.5 text-sm outline-none"><option value="">ทั้งหมด</option><option value="ม.1">ม.1</option><option value="ม.2">ม.2</option><option value="ม.3">ม.3</option><option value="ม.4">ม.4</option><option value="ม.5">ม.5</option><option value="ม.6">ม.6</option></select>
+                        </div>
+                        <div class="col-span-1">
+                            <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">ห้อง</label>
+                            <select id="att-room" onchange="updateAttendanceFilters()" class="w-full border-slate-300 rounded-lg bg-slate-50 border p-2.5 text-sm outline-none"><option value="">ทั้งหมด</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select>
+                        </div>
+                        <div class="col-span-1">
+                            <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">คาบเรียน</label>
+                            <input type="text" id="att-period" placeholder="เช่น 1, 1-2, 6-7" class="w-full border-slate-300 rounded-lg bg-slate-50 border p-2.5 text-sm outline-none">
+                        </div>
+                        <div class="col-span-1">
+                            <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">วันที่</label>
+                            <input type="date" id="att-date" class="w-full border-slate-300 rounded-lg bg-slate-50 border p-2.5 text-sm outline-none">
+                        </div>
+                        <div class="col-span-2 sm:col-span-3 md:col-span-6 pt-1">
+                            <button type="button" onclick="loadAttendanceList(event)" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2 text-sm sm:text-base">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                ดึงรายชื่อนักเรียนมาเช็คชื่อ
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- รายการการ์ดเช็คชื่อ -->
+                <div id="attendance-list-container" class="hide space-y-4">
+                    <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-xs sm:text-sm text-blue-800 font-medium flex items-center gap-2">
+                            <svg class="w-5 h-5 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <span>แตะที่รูปนักเรียนเพื่อขยายดูรูปใหญ่เต็มจอได้</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="nav('history')" class="text-xs bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-medium px-3 py-1.5 rounded-lg shadow-sm transition-colors">
+                                🕒 ประวัติเช็คชื่อ
+                            </button>
+                            <button type="button" onclick="markAllPresent()" class="text-xs bg-white hover:bg-blue-100 text-blue-700 border border-blue-300 font-medium px-3 py-1.5 rounded-lg shadow-sm transition-colors">
+                                เลือก "มาเรียน" ทั้งหมด
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="attendance-save-form">
+                        <div id="attendance-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+                        <div class="sticky bottom-2 md:bottom-4 mt-6 bg-white p-3 sm:p-4 rounded-2xl shadow-lg border border-slate-200 flex flex-wrap justify-between items-center gap-2 z-20">
+                            <span id="att-count-summary" class="text-xs sm:text-sm font-medium text-slate-600">นักเรียนทั้งหมด 0 คน</span>
+                            <div class="flex items-center gap-2 ml-auto">
+                                <button type="button" id="btn-copy-line" onclick="openLineSummaryModal()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 font-semibold py-2.5 px-3.5 sm:px-4 rounded-xl shadow-sm flex items-center gap-1.5 text-xs sm:text-sm transition-all active:scale-95">
+                                    <span>📋 คัดลอกส่ง LINE</span>
+                                </button>
+                                <button type="button" id="btn-save-att" onclick="saveAttendanceData(event)" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 px-5 sm:px-7 rounded-xl shadow-md flex items-center gap-2 text-sm sm:text-base transition-transform active:scale-95">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                    บันทึกการเช็คชื่อ
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== 3. Students View ==================== -->
+            <div id="view-students" class="hide space-y-4 md:space-y-6">
+                <!-- ฟอร์มเพิ่ม / แก้ไขข้อมูลนักเรียน -->
+                <div id="student-form-card" class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <h3 id="std-form-title" class="font-bold text-slate-800 text-base">เพิ่มข้อมูลนักเรียน</h3>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="downloadExcelTemplate()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium transition-colors">📥 โหลดไฟล์ตัวอย่าง Excel</button>
+                            <label class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold cursor-pointer transition-colors">
+                                📊 นำเข้าจาก Excel
+                                <input type="file" id="excel-upload" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="form-student" class="grid grid-cols-2 sm:grid-cols-6 gap-3 items-end">
+                        <input type="hidden" id="std-mode" value="add">
+                        <input type="hidden" id="std-old-id" value="">
+                        <input type="hidden" id="std-existing-img" value="">
+
+                        <div class="col-span-1">
+                            <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">เลขที่</label>
+                            <input type="number" id="std-no" placeholder="1" class="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-50 text-sm outline-none focus:border-blue-500">
+                        </div>
+                        <div class="col-span-1 sm:col-span-2">
+                            <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">รหัสนักเรียน *</label>
+                            <input type="text" id="std-id" placeholder="เช่น 12345" class="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-50 text-sm outline-none focus:border-blue-500">
+                        </div>
+                        <div class="col-span-2 sm:col-span-3">
+                            <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">ชื่อ-นามสกุล *</label>
+                            <input type="text" id="std-name" placeholder="เช่น ด.ช.สมชาย ใจดี" class="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-50 text-sm outline-none focus:border-blue-500">
+                        </div>
+                        <div class="col-span-1">
+                            <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">ชั้น</label>
+                            <select id="std-grade" class="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-50 text-sm outline-none"><option value="ม.1">ม.1</option><option value="ม.2">ม.2</option><option value="ม.3">ม.3</option><option value="ม.4">ม.4</option><option value="ม.5">ม.5</option><option value="ม.6">ม.6</option></select>
+                        </div>
+                        <div class="col-span-1">
+                            <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">ห้อง</label>
+                            <select id="std-room" class="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-50 text-sm outline-none"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select>
+                        </div>
+                        <div class="col-span-2 sm:col-span-1">
+                            <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">ชื่อเล่น</label>
+                            <input type="text" id="std-nickname" placeholder="เช่น บอล" class="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-50 text-sm outline-none focus:border-blue-500">
+                        </div>
+                        <div class="col-span-2 sm:col-span-3">
+                            <label class="block text-xs sm:text-sm font-medium text-slate-700 mb-1">รูปภาพ (อัปโหลด หรือวาง Google Drive ID/ลิงก์)</label>
+                            <div class="flex flex-wrap gap-2 items-center">
+                                <input type="file" id="std-img-file" accept="image/*" onchange="handleImageFileSelect(event)" class="text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 max-w-[180px]">
+                                <input type="text" id="std-img-url" placeholder="หรือวางลิงก์/ID รูป Drive" oninput="previewImageUrlInput()" class="flex-1 min-w-[130px] border border-slate-300 p-2 rounded-lg bg-slate-50 text-xs outline-none focus:border-blue-500">
+                            </div>
+                        </div>
+
+                        <div id="std-img-preview-box" class="col-span-2 sm:col-span-6 hide flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                            <img id="std-img-preview" src="" alt="ตัวอย่างรูป" class="w-14 h-14 rounded-xl object-cover border border-slate-300 bg-white">
+                            <div class="flex-1 text-xs text-slate-600">รูปภาพที่จะบันทึก (หากแก้ไขโดยไม่ได้เปลี่ยนรูป ระบบจะใช้รูปเดิมให้อัตโนมัติ)</div>
+                            <button type="button" onclick="clearStudentImage()" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-xs font-medium">ลบรูปออก</button>
+                        </div>
+
+                        <div class="col-span-2 sm:col-span-6 flex justify-end gap-2 pt-1">
+                            <button type="button" onclick="resetStudentForm()" id="btn-std-cancel" class="hide px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-sm font-medium transition-colors">ยกเลิกแก้ไข</button>
+                            <button type="button" onclick="saveStudentForm(event)" id="btn-std-save" class="w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors">บันทึกนักเรียน</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ตัวกรองและตารางรายชื่อนักเรียน -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-4 bg-slate-50 border-b border-slate-100 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-semibold text-slate-700 text-sm">รายชื่อนักเรียนทั้งหมด</span>
+                            <span id="std-filter-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">แสดง 0 คน</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                            <select id="filter-std-grade" onchange="renderStudents()" class="border border-slate-300 p-2 rounded-lg bg-white text-xs sm:text-sm outline-none">
+                                <option value="">-- ทุกชั้น --</option><option value="ม.1">ม.1</option><option value="ม.2">ม.2</option><option value="ม.3">ม.3</option><option value="ม.4">ม.4</option><option value="ม.5">ม.5</option><option value="ม.6">ม.6</option>
+                            </select>
+                            <select id="filter-std-room" onchange="renderStudents()" class="border border-slate-300 p-2 rounded-lg bg-white text-xs sm:text-sm outline-none">
+                                <option value="">-- ทุกห้อง --</option><option value="1">ห้อง 1</option><option value="2">ห้อง 2</option><option value="3">ห้อง 3</option><option value="4">ห้อง 4</option><option value="5">ห้อง 5</option><option value="6">ห้อง 6</option>
+                            </select>
+                            <input type="text" id="filter-std-search" oninput="renderStudents()" placeholder="ค้นหารหัส, ชื่อ-สกุล, ชื่อเล่น..." class="col-span-2 border border-slate-300 p-2 rounded-lg bg-white text-xs sm:text-sm outline-none focus:border-blue-500">
+                            <button type="button" onclick="resetStudentFilters()" class="col-span-2 sm:col-span-1 px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs sm:text-sm font-medium transition-colors">ล้างตัวกรอง</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto max-h-[60vh]">
+                        <table class="w-full text-left text-xs sm:text-sm whitespace-nowrap">
+                            <thead class="bg-slate-50 text-slate-600 border-b border-slate-100 sticky top-0 z-10">
+                                <tr>
+                                    <th class="px-3 py-3 text-center">รูป</th>
+                                    <th class="px-3 py-3 text-center">เลขที่</th>
+                                    <th class="px-3 py-3">รหัส</th>
+                                    <th class="px-3 py-3">ชื่อ-สกุล</th>
+                                    <th class="px-3 py-3">ชื่อเล่น</th>
+                                    <th class="px-3 py-3 text-center">ชั้น/ห้อง</th>
+                                    <th class="px-3 py-3 text-center">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="student-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== 4. Subjects View ==================== -->
+            <div id="view-subjects" class="hide space-y-4 md:space-y-6">
+                <div class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100">
+                    <div id="form-subject" class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 items-end">
+                        <input type="hidden" id="sub-mode" value="add">
+                        <div><label class="block text-xs sm:text-sm font-medium mb-1">รหัสวิชา</label><input type="text" id="sub-id" placeholder="เช่น ว21101" class="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-50 text-sm outline-none focus:border-blue-500"></div>
+                        <div class="sm:col-span-2"><label class="block text-xs sm:text-sm font-medium mb-1">ชื่อวิชา</label><input type="text" id="sub-name" placeholder="เช่น วิทยาศาสตร์พื้นฐาน" class="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-50 text-sm outline-none focus:border-blue-500"></div>
+                        <div class="sm:col-span-3 flex justify-end gap-2 pt-1">
+                            <button type="button" onclick="resetSubjectForm()" id="btn-sub-cancel" class="hide px-4 py-2.5 bg-slate-200 hover:bg-slate-300 rounded-lg text-sm font-medium">ยกเลิก</button>
+                            <button type="button" onclick="saveSubject(event)" id="btn-sub-save" class="w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium shadow-sm">บันทึกวิชา</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs sm:text-sm whitespace-nowrap">
+                            <thead class="bg-slate-50 text-slate-600 border-b border-slate-100">
+                                <tr>
+                                    <th class="px-4 py-3">รหัสวิชา</th>
+                                    <th class="px-4 py-3">ชื่อวิชา</th>
+                                    <th class="px-4 py-3">คาบที่สอน (ตามผู้เรียน)</th>
+                                    <th class="px-4 py-3 text-center">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="subject-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== 5. Report View ==================== -->
+            <div id="view-report" class="hide space-y-4 md:space-y-6">
+                <div class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100">
+                    <div id="report-filter-form" class="grid grid-cols-2 sm:grid-cols-6 gap-3 items-end">
+                        <div class="col-span-2 sm:col-span-2"><label class="block text-xs sm:text-sm font-medium mb-1">วิชา</label><select id="rep-subject" class="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-50 text-sm"><option value="">-- ทั้งหมด --</option></select></div>
+                        <div class="col-span-1"><label class="block text-xs sm:text-sm font-medium mb-1">ชั้น</label><select id="rep-grade" class="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-50 text-sm"><option value="">ทั้งหมด</option><option value="ม.1">ม.1</option><option value="ม.2">ม.2</option><option value="ม.3">ม.3</option><option value="ม.4">ม.4</option><option value="ม.5">ม.5</option><option value="ม.6">ม.6</option></select></div>
+                        <div class="col-span-1"><label class="block text-xs sm:text-sm font-medium mb-1">ห้อง</label><select id="rep-room" class="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-50 text-sm"><option value="">ทั้งหมด</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></div>
+                        <div class="col-span-2 sm:col-span-2"><label class="block text-xs sm:text-sm font-medium mb-1">ช่วงวันที่</label><div class="flex gap-1.5"><input type="date" id="rep-start" class="w-1/2 border border-slate-300 p-2 rounded-lg bg-slate-50 text-xs"><input type="date" id="rep-end" class="w-1/2 border border-slate-300 p-2 rounded-lg bg-slate-50 text-xs"></div></div>
+                        <div class="col-span-2 sm:col-span-3"><label class="block text-xs sm:text-sm font-medium mb-1">ค้นหา (รหัส/ชื่อ)</label><input type="text" id="rep-search" placeholder="พิมพ์ชื่อหรือรหัสนักเรียน..." class="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-50 text-sm"></div>
+                        <div class="col-span-2 sm:col-span-3 flex flex-wrap justify-end gap-2">
+                            <button type="button" onclick="exportReportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-4 rounded-lg font-medium text-sm shadow-sm flex items-center gap-1.5">📊 โหลด Excel</button>
+                            <button type="button" onclick="exportReportPDF()" class="bg-rose-600 hover:bg-rose-700 text-white py-2.5 px-4 rounded-lg font-medium text-sm shadow-sm flex items-center gap-1.5">📄 พิมพ์ PDF</button>
+                            <button type="button" onclick="generateReport(event)" class="bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 px-6 rounded-lg font-medium text-sm shadow-sm">แสดงรายงาน</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden relative">
+                    <div class="p-3 bg-slate-50 border-b flex flex-wrap justify-between items-center gap-2 text-xs">
+                        <span class="font-semibold text-slate-700">สัญลักษณ์: </span>
+                        <div class="flex flex-wrap gap-2.5">
+                            <span>✅=มาเรียน</span><span class="text-red-600 font-bold">ข=ขาด</span><span>ล=ลา</span><span>ป=ลาป่วย</span><span>ส=มาสาย</span><span class="bg-red-500 text-white px-1 rounded">น=หนี</span><span>ก=กิจกรรม</span>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto max-h-[60vh]">
+                        <table id="report-table-element" class="w-full text-left text-xs sm:text-sm whitespace-nowrap">
+                            <thead class="bg-slate-50 text-slate-600 sticky top-0 shadow-sm z-10" id="report-thead"></thead>
+                            <tbody id="report-tbody" class="divide-y divide-slate-100 text-center"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== 6. Attendance History View ==================== -->
+            <div id="view-history" class="hide space-y-4 md:space-y-6">
+                <div class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100">
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">ประวัติการเช็คชื่อทั้งหมด</h3>
+                            <p class="text-xs text-slate-500">เลือก "แก้ไขทันที" เพื่อเปิดหน้าเช็คชื่อคาบนั้นขึ้นมาแก้ไข หรือกด "ลบรายการ" เพื่อลบข้อมูลที่เช็คผิด/ข้อมูลทดสอบ</p>
+                        </div>
+                        <button type="button" onclick="forceReloadData()" class="px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                            ล้าง Cache & ดึงข้อมูลสด
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end">
+                        <div class="col-span-2 sm:col-span-2">
+                            <label class="block text-xs font-medium text-slate-600 mb-1">วิชา</label>
+                            <select id="hist-subject" onchange="renderAttendanceHistory()" class="w-full border border-slate-300 rounded-lg bg-slate-50 p-2 text-xs sm:text-sm outline-none"><option value="">-- ทุกวิชา --</option></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">ชั้น</label>
+                            <select id="hist-grade" onchange="renderAttendanceHistory()" class="w-full border border-slate-300 rounded-lg bg-slate-50 p-2 text-xs sm:text-sm outline-none"><option value="">ทุกชั้น</option><option value="ม.1">ม.1</option><option value="ม.2">ม.2</option><option value="ม.3">ม.3</option><option value="ม.4">ม.4</option><option value="ม.5">ม.5</option><option value="ม.6">ม.6</option></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">วันที่</label>
+                            <input type="date" id="hist-date" onchange="renderAttendanceHistory()" class="w-full border border-slate-300 rounded-lg bg-slate-50 p-2 text-xs sm:text-sm outline-none">
+                        </div>
+                        <div class="col-span-2 sm:col-span-1 flex gap-2">
+                            <button type="button" onclick="resetHistoryFilters()" class="w-full px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs sm:text-sm font-medium transition-colors">ล้างตัวกรอง</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+                        <span class="text-xs font-semibold text-slate-600">รายการคาบที่บันทึกไว้ (เรียงจากล่าสุด)</span>
+                        <span id="hist-count-badge" class="text-xs font-medium text-slate-500">0 รายการ</span>
+                    </div>
+                    <div class="overflow-x-auto max-h-[60vh]">
+                        <table class="w-full text-left text-xs sm:text-sm whitespace-nowrap">
+                            <thead class="bg-slate-50 text-slate-600 border-b border-slate-100 sticky top-0 z-10">
+                                <tr>
+                                    <th class="px-4 py-3">วันที่</th>
+                                    <th class="px-4 py-3">รายวิชา</th>
+                                    <th class="px-4 py-3">ชั้น/ห้อง</th>
+                                    <th class="px-4 py-3">คาบ</th>
+                                    <th class="px-4 py-3">สรุปยอด</th>
+                                    <th class="px-4 py-3 text-center">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Mobile Bottom Navigation -->
+        <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-white border-t border-slate-200 flex items-center justify-around px-1 z-30 shadow-lg">
+            <button type="button" onclick="nav('dashboard')" id="bnav-dashboard" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 bottom-nav-active py-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                <span class="text-[10px]">หน้าแรก</span>
+            </button>
+            <button type="button" onclick="nav('attendance')" id="bnav-attendance" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 py-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                <span class="text-[10px]">เช็คชื่อ</span>
+            </button>
+            <button type="button" onclick="nav('students')" id="bnav-students" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 py-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                <span class="text-[10px]">นักเรียน</span>
+            </button>
+            <button type="button" onclick="nav('subjects')" id="bnav-subjects" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 py-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                <span class="text-[10px]">วิชา</span>
+            </button>
+            <button type="button" onclick="nav('report')" id="bnav-report" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 py-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                <span class="text-[10px]">รายงาน</span>
+            </button>
+        </nav>
+    </main>
+
+    <!-- ==================== Modals ==================== -->
+
+    <!-- Modal: Assign Students & Period -->
+    <div id="modal-assign" class="fixed inset-0 modal-bg z-50 hide flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="p-4 border-b flex justify-between items-center bg-slate-50">
+                <h3 class="font-bold text-base sm:text-lg" id="modal-assign-title">เลือกนักเรียนเข้าวิชา</h3>
+                <button type="button" onclick="closeAssignModal()" class="text-slate-500 hover:text-red-500"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <!-- แถบแสดงห้องเรียนที่เพิ่มไว้แล้วในวิชานี้ (ยืนยันว่าห้องเดิมยังคงอยู่ครบไม่โดนทับ) -->
+            <div id="modal-enrolled-rooms-box" class="px-3 sm:px-4 py-2.5 border-b bg-emerald-50/70 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-emerald-800">📚 ห้องเรียนที่เพิ่มไว้แล้วในวิชานี้ (เพิ่มห้องใหม่ได้เรื่อยๆ ไม่ทับห้องเดิม):</span>
+                    <span id="modal-total-enrolled-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">รวม 0 คน</span>
+                </div>
+                <div id="modal-enrolled-rooms-list" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto"></div>
+            </div>
+            <div class="p-3 sm:p-4 border-b grid grid-cols-2 sm:flex gap-2 sm:gap-4 bg-white">
+                <select id="modal-filter-grade" class="border border-slate-300 p-2 rounded-lg text-sm" onchange="onAssignFilterChange()"><option value="">-- ทุกชั้น --</option><option value="ม.1">ม.1</option><option value="ม.2">ม.2</option><option value="ม.3">ม.3</option><option value="ม.4">ม.4</option><option value="ม.5">ม.5</option><option value="ม.6">ม.6</option></select>
+                <select id="modal-filter-room" class="border border-slate-300 p-2 rounded-lg text-sm" onchange="onAssignFilterChange()"><option value="">-- ทุกห้อง --</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select>
+                <input type="text" id="modal-filter-search" placeholder="ค้นหาชื่อ/รหัส..." class="col-span-2 border border-slate-300 p-2 rounded-lg flex-1 text-sm" oninput="renderAssignList()">
+            </div>
+            <div class="p-3 sm:px-4 border-b bg-blue-50 flex flex-wrap items-center gap-2 sm:gap-3">
+                <label class="text-xs sm:text-sm font-semibold text-blue-800 whitespace-nowrap">วันและคาบที่สอน (สำหรับห้อง/กลุ่มนี้):</label>
+                <select id="modal-assign-day" onchange="assignDayInputDirty = true" class="border border-blue-300 bg-white p-2 rounded-lg text-xs sm:text-sm outline-none focus:border-blue-500">
+                    <option value="">-- เลือกวัน --</option>
+                    <option value="จันทร์">วันจันทร์</option>
+                    <option value="อังคาร">วันอังคาร</option>
+                    <option value="พุธ">วันพุธ</option>
+                    <option value="พฤหัสบดี">วันพฤหัสบดี</option>
+                    <option value="ศุกร์">วันศุกร์</option>
+                    <option value="เสาร์">วันเสาร์</option>
+                    <option value="อาทิตย์">วันอาทิตย์</option>
+                </select>
+                <input type="text" id="modal-assign-period" oninput="assignPeriodInputDirty = true" placeholder="คาบ เช่น 1, 1-2, 6-7" class="border border-blue-300 bg-white p-2 rounded-lg text-xs sm:text-sm w-36 sm:w-44 outline-none focus:border-blue-500">
+                <button type="button" onclick="applyPeriodToCheckedVisible()" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium shadow-sm transition-colors">กำหนดวัน/คาบให้คนที่ติ๊กอยู่</button>
+                <span class="text-[11px] text-slate-500">* เลือกชั้น/ห้อง เลือกวันและกรอกคาบ แล้วติ๊กเลือก ระบบจะบันทึกเพิ่มเฉพาะห้องนี้ไม่กระทบห้องอื่น</span>
+            </div>
+            <div class="flex-1 overflow-y-auto p-3 sm:p-4">
+                <input type="hidden" id="modal-subject-id">
+                <table class="w-full text-left text-xs sm:text-sm">
+                    <thead class="sticky top-0 bg-white shadow-sm">
+                        <tr><th class="py-2 px-2 w-10"><input type="checkbox" id="modal-check-all" class="w-4 h-4" onchange="toggleCheckAll()"></th><th class="py-2">รหัส</th><th class="py-2">ชื่อ-สกุล</th><th class="py-2">ชั้น/ห้อง</th><th class="py-2 w-28">วันสอน</th><th class="py-2 w-24">คาบเรียน</th></tr>
+                    </thead>
+                    <tbody id="modal-assign-tbody" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+            <div class="p-3 sm:p-4 border-t bg-slate-50 flex flex-wrap justify-between items-center gap-2">
+                <span id="modal-save-hint" class="text-xs text-slate-500">เลือกห้อง กรอกคาบ แล้วกดบันทึกเพื่อเพิ่มเข้าวิชา</span>
+                <div class="flex gap-2 ml-auto">
+                    <button type="button" onclick="closeAssignModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg text-sm font-medium">ปิดหน้าต่าง</button>
+                    <button type="button" onclick="saveAssignedStudents()" id="btn-save-assign" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow-sm">บันทึกห้องนี้เข้าวิชา</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="modal-confirm" class="fixed inset-0 modal-bg z-50 hide flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 text-center">
+            <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            </div>
+            <h3 class="font-bold text-lg text-slate-800 mb-2">ยืนยันการทำรายการ</h3>
+            <p id="modal-confirm-msg" class="text-sm text-slate-600 mb-6">คุณแน่ใจหรือไม่ที่จะลบรายการนี้?</p>
+            <div class="flex justify-center gap-3">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg font-medium text-sm">ยกเลิก</button>
+                <button type="button" id="modal-confirm-btn" class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium text-sm">ยืนยันลบ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: LINE Summary Copy -->
+    <div id="modal-line-summary" onclick="closeLineSummaryModal()" class="fixed inset-0 modal-bg z-50 hide flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden" onclick="event.stopPropagation()">
+            <div class="p-4 bg-emerald-600 text-white flex justify-between items-center">
+                <h3 class="font-bold text-base flex items-center gap-2">📋 สรุปยอดการเข้าเรียนส่ง LINE</h3>
+                <button type="button" onclick="closeLineSummaryModal()" class="text-emerald-100 hover:text-white font-bold px-2">✕</button>
+            </div>
+            <div class="p-4 space-y-3">
+                <div id="line-copy-status" class="text-xs font-medium px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    พร้อมคัดลอกข้อความไปวางในแอป LINE ได้ทันที
+                </div>
+                <textarea id="line-summary-text" rows="8" class="w-full border border-slate-300 rounded-xl p-3 text-xs sm:text-sm bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none leading-relaxed"></textarea>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeLineSummaryModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-sm font-medium">ปิด</button>
+                    <button type="button" onclick="copyTextFromLineModal()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-sm">📋 คัดลอกข้อความ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Image Preview -->
+    <div id="modal-image-preview" onclick="closeImagePreview()" class="fixed inset-0 modal-bg z-50 hide flex items-center justify-center p-4">
+        <div class="relative max-w-lg w-full flex flex-col items-center" onclick="event.stopPropagation()">
+            <button type="button" onclick="closeImagePreview()" class="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-white text-slate-700 hover:text-red-600 shadow-lg flex items-center justify-center font-bold z-10">✕</button>
+            <img id="preview-img-el" src="" alt="รูปนักเรียน" class="max-h-[75vh] w-auto max-w-full rounded-2xl shadow-2xl border-4 border-white bg-white object-contain">
+            <div id="preview-img-caption" class="mt-3 px-4 py-1.5 rounded-full bg-black/70 text-white text-sm font-medium text-center"></div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-20 md:bottom-4 right-4 left-4 md:left-auto bg-slate-800 text-white px-5 py-3 rounded-xl shadow-lg transform transition-all duration-300 translate-y-20 opacity-0 z-50 flex items-center gap-3 pointer-events-none">
+        <svg class="w-5 h-5 text-green-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        <span id="toast-message" class="text-sm"></span>
+    </div>
+
+    <script>
+        // ==================== State & Configuration ====================
+        // ลิงก์เว็บแอปหลังบ้าน Google Apps Script (สำหรับเชื่อมต่อเมื่อวางไฟล์นี้บน GitHub Pages)
+        const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxC38pJk1HukEpIEVNNmcbDkGxhz6UIFEJdCNKcNcCuFrRG0iWWM4162bmJWbuwmkNh/exec';
+        let appData = { students: [], subjects: [], subjectStudents: [], attendance: [] };
+        let isNativeGasEnvironment = false;
+        let isGasEnvironment = false;
+        let loadingTimer = null;
+
+        const CLIENT_CACHE_KEY = 'att_app_cache_v3';
+        const LOCAL_MOCK_KEY = 'att_app_mock_v3';
+        let isFullAttendanceLoaded = false;
+        let attendanceLoadPromise = null;
+        let pendingSyncCount = 0;
+        let isFetchingServer = false;
+        let coreMutationVersion = 0;
+        let attMutationVersion = 0;
+        let uploadedStudentImageData = '';
+        let assignStateMap = new Map();
+        let assignChangedUpserts = new Map();
+        let assignChangedRemovals = new Set();
+        let assignPeriodInputDirty = false;
+        let assignDayInputDirty = false;
+        let confirmCallback = null;
+
+        const THAI_DAY_NAMES = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+        const THAI_DAY_ORDER = { 'จันทร์': 1, 'อังคาร': 2, 'พุธ': 3, 'พฤหัสบดี': 4, 'ศุกร์': 5, 'เสาร์': 6, 'อาทิตย์': 7 };
+
+        // ตารางเวลาคาบเรียน 0-8 สำหรับเช็คชื่อด่วน 1 คลิก
+        const PERIOD_SCHEDULES = [
+            { num: '0', label: 'คาบที่ 0', timeText: '07.00 - 08.30 น.', startMin: 7 * 60, endMin: 8 * 60 + 30 },
+            { num: '1', label: 'คาบที่ 1', timeText: '08.30 - 09.20 น.', startMin: 8 * 60 + 30, endMin: 9 * 60 + 20 },
+            { num: '2', label: 'คาบที่ 2', timeText: '09.20 - 10.10 น.', startMin: 9 * 60 + 20, endMin: 10 * 60 + 10 },
+            { num: '3', label: 'คาบที่ 3', timeText: '10.10 - 11.00 น.', startMin: 10 * 60 + 10, endMin: 11 * 60 },
+            { num: '4', label: 'คาบที่ 4', timeText: '11.00 - 11.50 น.', startMin: 11 * 60, endMin: 11 * 60 + 50 },
+            { num: '5', label: 'คาบที่ 5', timeText: '12.40 - 13.30 น.', startMin: 12 * 60 + 40, endMin: 13 * 60 + 30 },
+            { num: '6', label: 'คาบที่ 6', timeText: '13.30 - 14.20 น.', startMin: 13 * 60 + 30, endMin: 14 * 60 + 20 },
+            { num: '7', label: 'คาบที่ 7', timeText: '14.20 - 15.10 น.', startMin: 14 * 60 + 20, endMin: 15 * 60 + 10 },
+            { num: '8', label: 'คาบที่ 8', timeText: '15.10 - 16.00 น.', startMin: 15 * 60 + 10, endMin: 16 * 60 }
+        ];
+
+        // ==================== Initialization ====================
+        function getTodayStr() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function escapeJsStr(val) {
+            return String(val || '')
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/"/g, '&quot;')
+                .replace(/\r?\n/g, ' ');
+        }
+
+        function initApp() {
+            try {
+                const attDateEl = document.getElementById('att-date');
+                if (attDateEl) attDateEl.value = getTodayStr();
+            } catch (e) {
+                console.warn('Date init warning:', e);
+            }
+
+            try {
+                checkEnvironment();
+                loadData(false);
+                setInterval(() => {
+                    try { renderQuickCheckIn(); } catch (e) {}
+                }, 30000);
+            } catch (err) {
+                handleGasError(err);
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+
+        function getGasWebAppUrl() {
+            return String(GAS_WEB_APP_URL || '').trim();
+        }
+
+        function checkEnvironment() {
+            isNativeGasEnvironment = Boolean(typeof google !== 'undefined' && google.script && google.script.run);
+            isGasEnvironment = Boolean(isNativeGasEnvironment || getGasWebAppUrl());
+            updateConnectionBadge();
+        }
+
+        // ตัวกลางเชื่อมต่อหลังบ้าน (ใช้ google.script.run เมื่ออยู่บน GAS และใช้ fetch POST เมื่ออยู่บน GitHub Pages)
+        function runGasServer() {
+            if (isNativeGasEnvironment) {
+                return google.script.run;
+            }
+
+            const apiUrl = getGasWebAppUrl();
+            let successHandler = null;
+            let failureHandler = null;
+
+            const invokeRemote = (action, args) => {
+                fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: action, args: args }),
+                    redirect: 'follow',
+                    cache: 'no-store'
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('เซิร์ฟเวอร์ตอบกลับผิดพลาด (HTTP ' + response.status + ')');
+                    }
+                    return response.text();
+                })
+                .then(text => {
+                    let parsed;
+                    try {
+                        parsed = JSON.parse(text);
+                    } catch (e) {
+                        throw new Error('ไม่สามารถเชื่อมต่อหลังบ้าน Google Apps Script ได้ (กรุณาตรวจสอบว่ากด Deploy เวอร์ชันใหม่ และตั้งสิทธิ์ผู้เข้าถึงเป็น "ทุกคน" แล้ว)');
+                    }
+                    if (parsed && parsed.ok === false) {
+                        throw new Error(parsed.error || 'เกิดข้อผิดพลาดจากฝั่งเซิร์ฟเวอร์');
+                    }
+                    const result = (parsed && parsed.ok === true) ? parsed.result : parsed;
+                    if (typeof successHandler === 'function') {
+                        successHandler(result);
+                    }
+                })
+                .catch(err => {
+                    if (typeof failureHandler === 'function') {
+                        failureHandler(err);
+                    } else {
+                        handleGasError(err);
+                    }
+                });
+            };
+
+            const runner = {
+                withSuccessHandler(fn) {
+                    successHandler = fn;
+                    return runner;
+                },
+                withFailureHandler(fn) {
+                    failureHandler = fn;
+                    return runner;
+                }
+            };
+
+            const methods = [
+                'getCoreData',
+                'getAttendanceData',
+                'getAppData',
+                'saveStudent',
+                'updateStudent',
+                'saveStudentsBulk',
+                'deleteStudent',
+                'saveSubject',
+                'updateSubject',
+                'deleteSubject',
+                'saveSubjectStudents',
+                'mergeSubjectStudents',
+                'saveAttendanceRecord',
+                'deleteAttendanceSession'
+            ];
+            methods.forEach(methodName => {
+                runner[methodName] = function() {
+                    invokeRemote(methodName, Array.prototype.slice.call(arguments));
+                };
+            });
+
+            return runner;
+        }
+
+        function updateConnectionBadge() {
+            const el = document.getElementById('connection-status');
+            if (!el) return;
+            if (!isGasEnvironment) {
+                el.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>โหมดจำลอง`;
+                el.className = 'flex items-center gap-1.5 text-xs md:text-sm font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+                return;
+            }
+            if (pendingSyncCount > 0) {
+                el.innerHTML = `<span class="relative flex h-2.5 w-2.5"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span></span>กำลังซิงก์ (${pendingSyncCount})...`;
+                el.className = 'flex items-center gap-1.5 text-xs md:text-sm font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+            } else if (isFetchingServer) {
+                el.innerHTML = `<span class="relative flex h-2.5 w-2.5"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-500"></span></span>อัปเดตข้อมูล...`;
+                el.className = 'flex items-center gap-1.5 text-xs md:text-sm font-medium px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200';
+            } else {
+                el.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>เชื่อมต่อแล้ว`;
+                el.className = 'flex items-center gap-1.5 text-xs md:text-sm font-medium px-2.5 py-1 rounded-full bg-green-50 text-green-700 border border-green-200';
+            }
+        }
+
+        // ==================== Client Cache & Data Loading ====================
+        function saveClientCache() {
+            try {
+                localStorage.setItem(CLIENT_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: appData }));
+            } catch (e) {
+                // หากรูป Base64 เยอะจนเกิน Quota ของเบราว์เซอร์ ให้เก็บเฉพาะข้อมูลหลักแบบไม่แคชรูปขนาดใหญ่
+                try {
+                    const lightData = {
+                        students: (appData.students || []).map(s => Object.assign({}, s, {
+                            ImageURL: (s.ImageURL && String(s.ImageURL).startsWith('data:image')) ? '' : s.ImageURL
+                        })),
+                        subjects: appData.subjects || [],
+                        subjectStudents: appData.subjectStudents || [],
+                        attendance: appData.attendance || []
+                    };
+                    localStorage.setItem(CLIENT_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: lightData }));
+                } catch (err2) {}
+            }
+        }
+
+        function loadClientCache() {
+            try {
+                const raw = localStorage.getItem(CLIENT_CACHE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.data && Array.isArray(parsed.data.students)) {
+                    return parsed.data;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function saveLocal() {
+            try {
+                localStorage.setItem(LOCAL_MOCK_KEY, JSON.stringify(appData));
+            } catch (e) {}
+        }
+
+        function loadLocal() {
+            try {
+                const raw = localStorage.getItem(LOCAL_MOCK_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appData = {
+                        students: parsed.students || [],
+                        subjects: parsed.subjects || [],
+                        subjectStudents: parsed.subjectStudents || [],
+                        attendance: parsed.attendance || []
+                    };
+                }
+            } catch (e) {}
+        }
+
+        function forceReloadData() {
+            try { localStorage.removeItem(CLIENT_CACHE_KEY); } catch (e) {}
+            isFullAttendanceLoaded = false;
+            showToast('กำลังล้าง Cache และดึงข้อมูลสดจาก Google Sheets...');
+            loadData(true);
+        }
+
+        function loadData(forceRefresh = false) {
+            if (!isGasEnvironment) {
+                loadLocal();
+                isFullAttendanceLoaded = true;
+                renderAll();
+                updateConnectionBadge();
+                return;
+            }
+
+            // 1. เปิดเว็บปุ๊บแสดงข้อมูลจาก Local Cache ทันที (ถ้าไม่ใช่ Force Refresh)
+            let hadCache = false;
+            if (!forceRefresh) {
+                const cached = loadClientCache();
+                if (cached) {
+                    appData = {
+                        students: cached.students || [],
+                        subjects: cached.subjects || [],
+                        subjectStudents: cached.subjectStudents || [],
+                        attendance: cached.attendance || []
+                    };
+                    hadCache = true;
+                    renderAll();
+                }
+            }
+
+            // 2. แยกโหลดข้อมูลหลัก (Core) และประวัติการเช็คชื่อ (Attendance) ขนานกัน
+            isFetchingServer = true;
+            updateConnectionBadge();
+            const startCoreVer = coreMutationVersion;
+            const startAttVer = attMutationVersion;
+
+            let coreDone = false;
+            let attDone = false;
+            const checkAllDone = () => {
+                if (coreDone && attDone) {
+                    isFetchingServer = false;
+                    updateConnectionBadge();
+                    saveClientCache();
+                    if (forceRefresh) showToast('ดึงข้อมูลสดจาก Google Sheets เรียบร้อยแล้ว!');
+                }
+            };
+
+            runGasServer()
+                .withSuccessHandler(res => {
+                    coreDone = true;
+                    let parsed = typeof res === 'string' ? JSON.parse(res) : res;
+                    if (parsed && parsed.status === 'error') {
+                        handleGasError(new Error(parsed.message));
+                        return;
+                    }
+                    if (coreMutationVersion === startCoreVer) {
+                        appData.students = parsed.students || [];
+                        appData.subjects = parsed.subjects || [];
+                        appData.subjectStudents = parsed.subjectStudents || [];
+                        renderAll();
+                    }
+                    checkAllDone();
+                })
+                .withFailureHandler(err => {
+                    coreDone = true;
+                    handleGasError(err);
+                })
+                .getCoreData(forceRefresh === true);
+
+            attendanceLoadPromise = new Promise(resolve => {
+                runGasServer()
+                    .withSuccessHandler(res => {
+                        attDone = true;
+                        let parsed = typeof res === 'string' ? JSON.parse(res) : res;
+                        if (parsed && parsed.status === 'error') {
+                            handleGasError(new Error(parsed.message));
+                            resolve();
+                            return;
+                        }
+                        if (attMutationVersion === startAttVer) {
+                            appData.attendance = parsed.attendance || [];
+                            isFullAttendanceLoaded = true;
+                            updateDashboard();
+                            if (!document.getElementById('view-history').classList.contains('hide')) {
+                                renderAttendanceHistory();
+                            }
+                        }
+                        checkAllDone();
+                        resolve();
+                    })
+                    .withFailureHandler(err => {
+                        attDone = true;
+                        handleGasError(err);
+                        resolve();
+                    })
+                    .getAttendanceData(forceRefresh === true);
+            });
+
+            if (!hadCache && !forceRefresh) {
+                showLoading(true);
+            }
+        }
+
+        function renderAll() {
+            populateSubjectDropdowns();
+            updateDashboard();
+            renderStudents();
+            renderSubjects();
+        }
+
+        function populateSubjectDropdowns() {
+            const ids = ['att-subject', 'rep-subject', 'hist-subject'];
+            ids.forEach(elId => {
+                const el = document.getElementById(elId);
+                if (!el) return;
+                const currentVal = el.value;
+                const defaultText = elId === 'att-subject' ? '-- เลือกวิชา --' : (elId === 'hist-subject' ? '-- ทุกวิชา --' : '-- ทั้งหมด --');
+                let html = `<option value="">${defaultText}</option>`;
+                (appData.subjects || []).forEach(sub => {
+                    html += `<option value="${escapeJsStr(sub.SubjectID)}">${sub.SubjectID} - ${sub.SubjectName}</option>`;
+                });
+                el.innerHTML = html;
+                if (currentVal && (appData.subjects || []).some(s => String(s.SubjectID) === String(currentVal))) {
+                    el.value = currentVal;
+                }
+            });
+        }
+
+        // ==================== Image Helpers ====================
+        function resolveStudentImage(rawImg) {
+            if (!rawImg) return '';
+            const str = String(rawImg).trim();
+            if (!str) return '';
+            if (str.indexOf('data:image') === 0) return str;
+
+            const proto = 'https:' + '//';
+            const httpProto = 'http:' + '//';
+
+            const driveRegex = /[-\w]{25,}/;
+            if (str.indexOf('drive.google.com') !== -1 || str.indexOf('docs.google.com') !== -1) {
+                const match = str.match(driveRegex);
+                if (match && match[0]) {
+                    return proto + 'drive.google.com/thumbnail?id=' + match[0] + '&sz=w1000';
+                }
+            }
+            if (str.indexOf(httpProto) === 0 || str.indexOf(proto) === 0) {
+                return str;
+            }
+            return proto + 'drive.google.com/thumbnail?id=' + encodeURIComponent(str) + '&sz=w1000';
+        }
+
+        function handleImgError(el, sizeType) {
+            const box = document.createElement('div');
+            if (sizeType === 'large') {
+                box.className = 'w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-200 flex items-center justify-center text-xs text-slate-400';
+            } else {
+                box.className = 'w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-slate-200 flex items-center justify-center text-slate-400 text-[10px] mx-auto';
+            }
+            box.innerText = 'รูปเสีย';
+            if (el && el.parentNode) {
+                el.parentNode.replaceChild(box, el);
+            }
+        }
+
+        function openImagePreview(src, caption) {
+            if (!src) return;
+            document.getElementById('preview-img-el').src = src;
+            document.getElementById('preview-img-caption').innerText = caption || '';
+            document.getElementById('modal-image-preview').classList.remove('hide');
+        }
+
+        function openStudentImagePreview(studentId) {
+            const std = (appData.students || []).find(s => String(s.StudentID) === String(studentId));
+            if (!std) return;
+            const imgSrc = resolveStudentImage(std.ImageURL);
+            if (!imgSrc) return;
+            openImagePreview(imgSrc, `เลขที่ ${std.No || '-'} ${std.Name} (${std.Nickname || '-'})`);
+        }
+
+        function closeImagePreview() {
+            document.getElementById('modal-image-preview').classList.add('hide');
+            document.getElementById('preview-img-el').src = '';
+        }
+
+        // ==================== Dashboard & Quick 1-Click Check-in ====================
+        function updateDashboard() {
+            const statStd = document.getElementById('stat-students');
+            const statSub = document.getElementById('stat-subjects');
+            const statAtt = document.getElementById('stat-attendance-today');
+            if (statStd) statStd.innerText = (appData.students || []).length;
+            if (statSub) statSub.innerText = (appData.subjects || []).length;
+
+            const today = getTodayStr();
+            const todaySessions = new Set();
+            (appData.attendance || []).forEach(a => {
+                if (String(a.Date) === today) {
+                    todaySessions.add(`${a.SubjectID}|${a.Period}`);
+                }
+            });
+            if (statAtt) {
+                statAtt.innerHTML = `${todaySessions.size} <span class="text-sm font-normal text-slate-500">คาบ</span>`;
+            }
+            renderQuickCheckIn();
+        }
+
+        function getCurrentPeriodSchedule() {
+            const now = new Date();
+            const totalMin = now.getHours() * 60 + now.getMinutes();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const todayDayName = THAI_DAY_NAMES[now.getDay()];
+            const match = PERIOD_SCHEDULES.find(p => totalMin >= p.startMin && totalMin < p.endMin) || null;
+            return { nowText: `${hh}:${mm} น.`, todayDayName, period: match };
+        }
+
+        function buildQuickRoomGroups() {
+            const studentMap = new Map();
+            (appData.students || []).forEach(s => studentMap.set(String(s.StudentID).trim(), s));
+            const subjectMap = new Map();
+            (appData.subjects || []).forEach(s => subjectMap.set(String(s.SubjectID).trim(), s));
+
+            const groupMap = new Map();
+            (appData.subjectStudents || []).forEach(m => {
+                const subId = String(m.SubjectID || '').trim();
+                const sid = String(m.StudentID || '').trim();
+                const std = studentMap.get(sid);
+                const sub = subjectMap.get(subId);
+                if (!std || !sub) return;
+
+                const grade = String(std.Grade || '').trim();
+                const room = String(std.Room || '').trim();
+                const period = String(m.Period || sub.Period || '').trim();
+                const dayOfWeek = String(m.DayOfWeek || '').trim();
+                const key = `${subId}|${grade}|${room}|${dayOfWeek}|${period}`;
+
+                if (!groupMap.has(key)) {
+                    groupMap.set(key, {
+                        subjectId: subId,
+                        subjectName: sub.SubjectName || subId,
+                        grade: grade,
+                        room: room,
+                        dayOfWeek: dayOfWeek,
+                        period: period,
+                        periodNums: period ? parsePeriodList(period) : [],
+                        studentIds: new Set()
+                    });
+                }
+                groupMap.get(key).studentIds.add(sid);
+            });
+
+            return Array.from(groupMap.values()).sort((a, b) => {
+                const da = THAI_DAY_ORDER[a.dayOfWeek] || 99;
+                const db = THAI_DAY_ORDER[b.dayOfWeek] || 99;
+                if (da !== db) return da - db;
+                const pa = parseInt(a.periodNums[0] || 99, 10);
+                const pb = parseInt(b.periodNums[0] || 99, 10);
+                if (pa !== pb) return pa - pb;
+                if (a.subjectId !== b.subjectId) return a.subjectId.localeCompare(b.subjectId, 'th');
+                return `${a.grade}/${a.room}`.localeCompare(`${b.grade}/${b.room}`, 'th');
+            });
+        }
+
+        function renderQuickCardHtml(grp, todayCheckedMap, isCurrent) {
+            const key = `${grp.subjectId}|${grp.period}`;
+            const checkedSids = todayCheckedMap.get(key);
+            let isCheckedToday = false;
+            if (checkedSids) {
+                for (const sid of grp.studentIds) {
+                    if (checkedSids.has(sid)) { isCheckedToday = true; break; }
+                }
+            }
+            const statusBadge = isCheckedToday
+                ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-green-100 text-green-700">✅ เช็คแล้ววันนี้</span>`
+                : `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">⏳ ยังไม่เช็ค</span>`;
+
+            const dayBadge = grp.dayOfWeek
+                ? `<span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 font-semibold">วัน${grp.dayOfWeek}</span>`
+                : `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 font-medium">ยังไม่ระบุวัน</span>`;
+
+            const borderStyle = isCurrent
+                ? 'border-blue-300 bg-gradient-to-br from-blue-50/80 to-white hover:border-blue-500'
+                : 'border-slate-200 bg-white hover:border-blue-400';
+
+            return `
+                <button type="button" onclick="quickCheckIn('${escapeJsStr(grp.subjectId)}', '${escapeJsStr(grp.grade)}', '${escapeJsStr(grp.room)}', '${escapeJsStr(grp.period)}')" class="text-left p-4 rounded-xl border ${borderStyle} shadow-sm hover:shadow-md transition-all flex flex-col gap-2 active:scale-[0.98]">
+                    <div class="flex items-start justify-between gap-2 w-full">
+                        <div class="font-bold text-slate-800 text-sm truncate">${grp.subjectId} ${grp.subjectName}</div>
+                        ${statusBadge}
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span class="px-2 py-0.5 rounded-md bg-slate-800 text-white font-semibold">${grp.grade}/${grp.room}</span>
+                        ${dayBadge}
+                        <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">${grp.period ? 'คาบ ' + grp.period : 'ยังไม่ระบุคาบ'}</span>
+                        <span class="text-slate-500 ml-auto">${grp.studentIds.size} คน</span>
+                    </div>
+                </button>`;
+        }
+
+        function renderQuickCheckIn() {
+            const subEl = document.getElementById('current-period-subtitle');
+            const badgeEl = document.getElementById('current-period-badge');
+            const curCardsEl = document.getElementById('current-period-cards');
+            const allCardsEl = document.getElementById('all-quick-cards');
+            if (!curCardsEl || !allCardsEl) return;
+
+            const { nowText, todayDayName, period } = getCurrentPeriodSchedule();
+            if (badgeEl) {
+                badgeEl.innerText = period ? `วัน${todayDayName} • ${period.label} (${nowText})` : `วัน${todayDayName} • นอกเวลาคาบ (${nowText})`;
+            }
+            if (subEl) {
+                subEl.innerText = period
+                    ? `ขณะนี้ตรงกับ วัน${todayDayName} ${period.label} เวลา ${period.timeText}`
+                    : `ขณะนี้ วัน${todayDayName} เวลา ${nowText} (พักกลางวันหรือนอกเวลาเรียน — กด "ดูทุกห้อง" เพื่อเลือกเช็คชื่อได้)`;
+            }
+
+            const today = getTodayStr();
+            const todayCheckedMap = new Map();
+            (appData.attendance || []).forEach(a => {
+                if (String(a.Date) === today) {
+                    const key = `${String(a.SubjectID).trim()}|${String(a.Period).trim()}`;
+                    if (!todayCheckedMap.has(key)) todayCheckedMap.set(key, new Set());
+                    todayCheckedMap.get(key).add(String(a.StudentID).trim());
+                }
+            });
+
+            const allGroups = buildQuickRoomGroups();
+            const currentGroups = period
+                ? allGroups.filter(g => g.periodNums.includes(period.num) && (!g.dayOfWeek || g.dayOfWeek === todayDayName))
+                : [];
+
+            if (currentGroups.length > 0) {
+                curCardsEl.innerHTML = currentGroups.map(g => renderQuickCardHtml(g, todayCheckedMap, true)).join('');
+            } else {
+                const emptyText = period
+                    ? `ยังไม่มีห้องเรียนที่ตั้งค่าตรงกับ วัน${todayDayName} ${period.label} (${period.timeText}) — กดปุ่ม "ดูทุกห้อง" ด้านบนเพื่อเช็คชื่อห้องอื่นได้ทันที`
+                    : `ขณะนี้อยู่นอกเวลาคาบเรียน 0–8 (วัน${todayDayName}) — กดปุ่ม "ดูทุกห้อง" ด้านบนเพื่อเลือกเช็คชื่อห้องเรียนที่ต้องการได้ทันที`;
+                curCardsEl.innerHTML = `<div class="col-span-full p-4 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-xs sm:text-sm text-slate-500 text-center">${emptyText}</div>`;
+            }
+
+            if (allGroups.length > 0) {
+                allCardsEl.innerHTML = allGroups.map(g => renderQuickCardHtml(g, todayCheckedMap, false)).join('');
+            } else {
+                allCardsEl.innerHTML = `<div class="col-span-full p-4 rounded-xl bg-slate-50 text-xs text-slate-400 text-center">ยังไม่มีข้อมูลผู้เรียนในรายวิชา กรุณาไปที่เมนู "จัดการวิชา" แล้วกดปุ่ม "ผู้เรียน"</div>`;
+            }
+        }
+
+        function toggleAllQuickRooms() {
+            const wrap = document.getElementById('all-quick-rooms-wrapper');
+            const btn = document.getElementById('btn-toggle-all-quick');
+            if (!wrap) return;
+            wrap.classList.toggle('hide');
+            if (btn) {
+                btn.innerText = wrap.classList.contains('hide') ? 'ดูทุกห้อง' : 'ซ่อนรายการทุกห้อง';
+            }
+        }
+
+        function quickCheckIn(subjectId, grade, room, period) {
+            nav('attendance');
+            document.getElementById('att-subject').value = subjectId || '';
+            document.getElementById('att-grade').value = grade || '';
+            document.getElementById('att-room').value = room || '';
+            document.getElementById('att-period').value = period || '';
+            document.getElementById('att-date').value = getTodayStr();
+            if (!period) {
+                updateAttendanceFilters();
+            }
+            loadAttendanceList();
+        }
+
+        // ==================== Students Management ====================
+        function handleImageFileSelect(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_SIZE = 500;
+                    let width = img.width;
+                    let height = img.height;
+                    if (width > height) {
+                        if (width > MAX_SIZE) { height = Math.round(height * MAX_SIZE / width); width = MAX_SIZE; }
+                    } else {
+                        if (height > MAX_SIZE) { width = Math.round(width * MAX_SIZE / height); height = MAX_SIZE; }
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // ปรับคุณภาพให้คมชัดสูงสุดโดยยังอยู่ภายใต้ลิมิตเซลล์ Google Sheets (< 48,000 ตัวอักษร)
+                    let quality = 0.85;
+                    let dataUrl = canvas.toDataURL('image/jpeg', quality);
+                    while (dataUrl.length > 48000 && quality > 0.3) {
+                        quality -= 0.1;
+                        dataUrl = canvas.toDataURL('image/jpeg', quality);
+                    }
+                    uploadedStudentImageData = dataUrl;
+                    document.getElementById('std-img-url').value = '';
+                    showStudentFormPreview(dataUrl);
+                };
+                img.src = evt.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function previewImageUrlInput() {
+            const urlVal = document.getElementById('std-img-url').value.trim();
+            if (urlVal) {
+                uploadedStudentImageData = '';
+                document.getElementById('std-img-file').value = '';
+                showStudentFormPreview(resolveStudentImage(urlVal));
+            } else if (!uploadedStudentImageData && !document.getElementById('std-existing-img').value) {
+                document.getElementById('std-img-preview-box').classList.add('hide');
+            }
+        }
+
+        function showStudentFormPreview(src) {
+            const box = document.getElementById('std-img-preview-box');
+            const img = document.getElementById('std-img-preview');
+            if (!box || !img) return;
+            if (src) {
+                img.src = src;
+                box.classList.remove('hide');
+            } else {
+                box.classList.add('hide');
+            }
+        }
+
+        function clearStudentImage() {
+            uploadedStudentImageData = '';
+            document.getElementById('std-img-file').value = '';
+            document.getElementById('std-img-url').value = '';
+            document.getElementById('std-existing-img').value = '';
+            document.getElementById('std-img-preview-box').classList.add('hide');
+        }
+
+        function resetStudentForm() {
+            document.getElementById('std-mode').value = 'add';
+            document.getElementById('std-old-id').value = '';
+            document.getElementById('std-existing-img').value = '';
+            document.getElementById('std-no').value = '';
+            document.getElementById('std-id').value = '';
+            document.getElementById('std-name').value = '';
+            document.getElementById('std-grade').value = 'ม.1';
+            document.getElementById('std-room').value = '1';
+            document.getElementById('std-nickname').value = '';
+            document.getElementById('std-img-file').value = '';
+            document.getElementById('std-img-url').value = '';
+            uploadedStudentImageData = '';
+            document.getElementById('std-img-preview-box').classList.add('hide');
+            document.getElementById('std-form-title').innerText = 'เพิ่มข้อมูลนักเรียน';
+            document.getElementById('btn-std-save').innerText = 'บันทึกนักเรียน';
+            document.getElementById('btn-std-cancel').classList.add('hide');
+        }
+
+        function editStudent(studentId) {
+            const std = (appData.students || []).find(s => String(s.StudentID) === String(studentId));
+            if (!std) return;
+            document.getElementById('std-mode').value = 'edit';
+            document.getElementById('std-old-id').value = std.StudentID;
+            document.getElementById('std-existing-img').value = std.ImageURL || '';
+            document.getElementById('std-no').value = std.No || '';
+            document.getElementById('std-id').value = std.StudentID || '';
+            document.getElementById('std-name').value = std.Name || '';
+            document.getElementById('std-grade').value = std.Grade || 'ม.1';
+            document.getElementById('std-room').value = std.Room || '1';
+            document.getElementById('std-nickname').value = std.Nickname || '';
+            document.getElementById('std-img-file').value = '';
+            uploadedStudentImageData = '';
+
+            if (std.ImageURL && !String(std.ImageURL).startsWith('data:image')) {
+                document.getElementById('std-img-url').value = std.ImageURL;
+            } else {
+                document.getElementById('std-img-url').value = '';
+            }
+
+            if (std.ImageURL) {
+                showStudentFormPreview(resolveStudentImage(std.ImageURL));
+            } else {
+                document.getElementById('std-img-preview-box').classList.add('hide');
+            }
+
+            document.getElementById('std-form-title').innerText = `แก้ไขข้อมูลนักเรียน: ${std.Name}`;
+            document.getElementById('btn-std-save').innerText = 'อัปเดตข้อมูลนักเรียน';
+            document.getElementById('btn-std-cancel').classList.remove('hide');
+            document.getElementById('main-content').scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function saveStudentForm(e) {
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+            const mode = document.getElementById('std-mode').value;
+            const oldId = document.getElementById('std-old-id').value.trim();
+            const no = document.getElementById('std-no').value.trim();
+            const sid = document.getElementById('std-id').value.trim();
+            const name = document.getElementById('std-name').value.trim();
+            const grade = document.getElementById('std-grade').value;
+            const room = document.getElementById('std-room').value;
+            const nickname = document.getElementById('std-nickname').value.trim();
+            const urlInput = document.getElementById('std-img-url').value.trim();
+            const existingImg = document.getElementById('std-existing-img').value;
+
+            if (!sid || !name) {
+                showToast('กรุณากรอกรหัสนักเรียนและชื่อ-นามสกุลให้ครบถ้วน', true);
+                return;
+            }
+
+            if (mode === 'add' && (appData.students || []).some(s => String(s.StudentID) === sid)) {
+                showToast('รหัสนักเรียนนี้มีอยู่ในระบบแล้ว', true);
+                return;
+            }
+
+            const finalImg = uploadedStudentImageData || urlInput || existingImg || '';
+            const stdObj = { No: no, StudentID: sid, Name: name, Grade: grade, Room: room, Nickname: nickname, ImageURL: finalImg };
+
+            const prevStudents = appData.students.map(s => Object.assign({}, s));
+            const prevSubStd = appData.subjectStudents.map(m => Object.assign({}, m));
+            const prevAtt = appData.attendance.map(a => Object.assign({}, a));
+
+            coreMutationVersion++;
+
+            if (mode === 'edit') {
+                const idx = appData.students.findIndex(s => String(s.StudentID) === String(oldId));
+                if (idx > -1) appData.students[idx] = stdObj;
+                if (oldId && oldId !== sid) {
+                    attMutationVersion++;
+                    appData.subjectStudents.forEach(m => { if (String(m.StudentID) === oldId) m.StudentID = sid; });
+                    appData.attendance.forEach(a => { if (String(a.StudentID) === oldId) a.StudentID = sid; });
+                }
+            } else {
+                appData.students.push(stdObj);
+            }
+
+            resetStudentForm();
+            renderStudents();
+            updateDashboard();
+
+            if (isGasEnvironment) {
+                saveClientCache();
+                pendingSyncCount++;
+                updateConnectionBadge();
+                showToast(mode === 'edit' ? 'อัปเดตข้อมูลนักเรียนแล้ว (กำลังซิงก์...)' : 'เพิ่มนักเรียนแล้ว (กำลังซิงก์...)');
+
+                const onSuccess = res => {
+                    pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                    updateConnectionBadge();
+                    let parsed = typeof res === 'string' ? JSON.parse(res) : res;
+                    if (parsed && parsed.status === 'error') {
+                        appData.students = prevStudents;
+                        appData.subjectStudents = prevSubStd;
+                        appData.attendance = prevAtt;
+                        saveClientCache();
+                        renderAll();
+                        handleGasError(new Error(parsed.message));
+                        return;
+                    }
+                    if (pendingSyncCount === 0) showToast('บันทึกข้อมูลนักเรียนลงชีตเรียบร้อยแล้ว!');
+                };
+                const onFail = err => {
+                    pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                    appData.students = prevStudents;
+                    appData.subjectStudents = prevSubStd;
+                    appData.attendance = prevAtt;
+                    saveClientCache();
+                    renderAll();
+                    updateConnectionBadge();
+                    handleGasError(err);
+                };
+
+                if (mode === 'edit') {
+                    runGasServer().withSuccessHandler(onSuccess).withFailureHandler(onFail)
+                        .updateStudent(Object.assign({ OldStudentID: oldId }, stdObj));
+                } else {
+                    runGasServer().withSuccessHandler(onSuccess).withFailureHandler(onFail)
+                        .saveStudent(stdObj);
+                }
+            } else {
+                saveLocal();
+                showToast(mode === 'edit' ? 'อัปเดตข้อมูลนักเรียนสำเร็จ' : 'เพิ่มนักเรียนสำเร็จ');
+            }
+        }
+
+        function deleteStudentConfirm(sid, name) {
+            showConfirmModal(`ต้องการลบข้อมูลนักเรียน "${name}" (${sid}) ใช่หรือไม่?`, () => {
+                const prevStudents = appData.students.slice();
+                coreMutationVersion++;
+                appData.students = appData.students.filter(s => String(s.StudentID) !== String(sid));
+                renderStudents();
+                updateDashboard();
+
+                if (isGasEnvironment) {
+                    saveClientCache();
+                    pendingSyncCount++;
+                    updateConnectionBadge();
+                    showToast('ลบนักเรียนแล้ว (กำลังซิงก์...)');
+
+                    runGasServer()
+                        .withSuccessHandler(res => {
+                            pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                            updateConnectionBadge();
+                            if (pendingSyncCount === 0) showToast('ลบข้อมูลนักเรียนออกจากชีตเรียบร้อยแล้ว');
+                        })
+                        .withFailureHandler(err => {
+                            pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                            appData.students = prevStudents;
+                            saveClientCache();
+                            renderStudents();
+                            updateDashboard();
+                            updateConnectionBadge();
+                            handleGasError(err);
+                        })
+                        .deleteStudent(sid);
+                } else {
+                    saveLocal();
+                    showToast('ลบนักเรียนสำเร็จ');
+                }
+            });
+        }
+
+        function resetStudentFilters() {
+            document.getElementById('filter-std-grade').value = '';
+            document.getElementById('filter-std-room').value = '';
+            document.getElementById('filter-std-search').value = '';
+            renderStudents();
+        }
+
+        function renderStudents() {
+            const tbody = document.getElementById('student-tbody');
+            const countBadge = document.getElementById('std-filter-count');
+            if (!tbody) return;
+
+            const fGrade = (document.getElementById('filter-std-grade') || {}).value || '';
+            const fRoom = (document.getElementById('filter-std-room') || {}).value || '';
+            const fSearch = ((document.getElementById('filter-std-search') || {}).value || '').trim().toLowerCase();
+
+            const filtered = (appData.students || []).filter(s => {
+                if (fGrade && String(s.Grade || '').trim() !== fGrade) return false;
+                if (fRoom && String(s.Room || '').trim() !== fRoom) return false;
+                if (fSearch) {
+                    const hay = `${s.StudentID || ''} ${s.Name || ''} ${s.Nickname || ''}`.toLowerCase();
+                    if (!hay.includes(fSearch)) return false;
+                }
+                return true;
+            }).sort((a, b) => {
+                const gCmp = String(a.Grade || '').localeCompare(String(b.Grade || ''), 'th');
+                if (gCmp !== 0) return gCmp;
+                const rCmp = parseInt(a.Room || 0, 10) - parseInt(b.Room || 0, 10);
+                if (rCmp !== 0) return rCmp;
+                return parseInt(a.No || 0, 10) - parseInt(b.No || 0, 10);
+            });
+
+            if (countBadge) {
+                countBadge.innerText = `แสดง ${filtered.length} จาก ${(appData.students || []).length} คน`;
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">ไม่พบรายชื่อนักเรียน</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(std => {
+                const imgSrc = resolveStudentImage(std.ImageURL);
+                const safeSid = escapeJsStr(std.StudentID);
+                const safeName = escapeJsStr(std.Name);
+                const avatarHtml = imgSrc
+                    ? `<img loading="lazy" src="${imgSrc}" onclick="openStudentImagePreview('${safeSid}')" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border border-slate-200 mx-auto cursor-pointer hover:scale-105 transition-transform bg-slate-100" onerror="handleImgError(this, 'small')">`
+                    : `<div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-slate-400 text-[10px] mx-auto">ไม่มีรูป</div>`;
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-3 py-2 text-center">${avatarHtml}</td>
+                        <td class="px-3 py-2 text-center font-medium">${std.No || '-'}</td>
+                        <td class="px-3 py-2 font-medium text-slate-700">${std.StudentID}</td>
+                        <td class="px-3 py-2 font-semibold text-slate-800">${std.Name}</td>
+                        <td class="px-3 py-2 text-blue-600 font-medium">${std.Nickname || '-'}</td>
+                        <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 bg-slate-100 rounded-md font-medium">${std.Grade || '-'}/${std.Room || '-'}</span></td>
+                        <td class="px-3 py-2 text-center">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <button type="button" onclick="editStudent('${safeSid}')" title="แก้ไขข้อมูลนักเรียน" class="p-2 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-lg transition-colors">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                </button>
+                                <button type="button" onclick="deleteStudentConfirm('${safeSid}', '${safeName}')" title="ลบนักเรียน" class="p-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function downloadExcelTemplate() {
+            const wsData = [
+                ['No', 'StudentID', 'Name', 'Grade', 'Room', 'Nickname', 'ImageURL'],
+                ['1', '10001', 'ด.ช.ตัวอย่าง ใจดี', 'ม.1', '1', 'ต้น', '']
+            ];
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Students');
+            XLSX.writeFile(wb, 'Template_Students.xlsx');
+        }
+
+        function handleExcelUpload(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const sheet = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+                    if (!rows || rows.length === 0) {
+                        showToast('ไม่พบข้อมูลในไฟล์ Excel', true);
+                        return;
+                    }
+
+                    const newStudents = rows.map(r => ({
+                        No: String(r.No || r['เลขที่'] || '').trim(),
+                        StudentID: String(r.StudentID || r['รหัสนักเรียน'] || r['รหัส'] || '').trim(),
+                        Name: String(r.Name || r['ชื่อ-สกุล'] || r['ชื่อ-นามสกุล'] || r['ชื่อ'] || '').trim(),
+                        Grade: String(r.Grade || r['ชั้น'] || 'ม.1').trim(),
+                        Room: String(r.Room || r['ห้อง'] || '1').trim(),
+                        Nickname: String(r.Nickname || r['ชื่อเล่น'] || '').trim(),
+                        ImageURL: String(r.ImageURL || r.ImageID || r['รูปภาพ'] || r['ลิงก์รูป'] || '').trim()
+                    })).filter(s => s.StudentID || s.Name);
+
+                    if (newStudents.length === 0) {
+                        showToast('รูปแบบคอลัมน์ในไฟล์ Excel ไม่ถูกต้อง', true);
+                        return;
+                    }
+
+                    const prevStudents = appData.students.slice();
+                    coreMutationVersion++;
+                    appData.students = appData.students.concat(newStudents);
+                    renderStudents();
+                    updateDashboard();
+
+                    if (isGasEnvironment) {
+                        saveClientCache();
+                        pendingSyncCount++;
+                        updateConnectionBadge();
+                        showToast(`นำเข้านักเรียน ${newStudents.length} คนแล้ว (กำลังซิงก์...)`);
+                        runGasServer()
+                            .withSuccessHandler(() => {
+                                pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                                updateConnectionBadge();
+                                if (pendingSyncCount === 0) showToast(`บันทึกนักเรียนจาก Excel ${newStudents.length} คนลงชีตเรียบร้อยแล้ว!`);
+                            })
+                            .withFailureHandler(err => {
+                                pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                                appData.students = prevStudents;
+                                saveClientCache();
+                                renderStudents();
+                                updateDashboard();
+                                updateConnectionBadge();
+                                handleGasError(err);
+                            })
+                            .saveStudentsBulk(newStudents);
+                    } else {
+                        saveLocal();
+                        showToast(`นำเข้านักเรียน ${newStudents.length} คนสำเร็จ`);
+                    }
+                } catch (err) {
+                    handleGasError(err);
+                } finally {
+                    e.target.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ==================== Subjects Management ====================
+        function resetSubjectForm() {
+            document.getElementById('sub-mode').value = 'add';
+            document.getElementById('sub-id').value = '';
+            document.getElementById('sub-id').readOnly = false;
+            document.getElementById('sub-id').classList.remove('bg-slate-200');
+            document.getElementById('sub-name').value = '';
+            document.getElementById('btn-sub-save').innerText = 'บันทึกวิชา';
+            document.getElementById('btn-sub-cancel').classList.add('hide');
+        }
+
+        function editSubject(subId) {
+            const sub = (appData.subjects || []).find(s => String(s.SubjectID) === String(subId));
+            if (!sub) return;
+            document.getElementById('sub-mode').value = 'edit';
+            document.getElementById('sub-id').value = sub.SubjectID;
+            document.getElementById('sub-id').readOnly = true;
+            document.getElementById('sub-id').classList.add('bg-slate-200');
+            document.getElementById('sub-name').value = sub.SubjectName;
+            document.getElementById('btn-sub-save').innerText = 'อัปเดตวิชา';
+            document.getElementById('btn-sub-cancel').classList.remove('hide');
+        }
+
+        function saveSubject(e) {
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+            const mode = document.getElementById('sub-mode').value;
+            const subId = document.getElementById('sub-id').value.trim();
+            const subName = document.getElementById('sub-name').value.trim();
+
+            if (!subId || !subName) {
+                showToast('กรุณากรอกรหัสวิชาและชื่อวิชา', true);
+                return;
+            }
+            if (mode === 'add' && (appData.subjects || []).some(s => String(s.SubjectID) === subId)) {
+                showToast('รหัสวิชานี้มีอยู่ในระบบแล้ว', true);
+                return;
+            }
+
+            const prevSubjects = appData.subjects.map(s => Object.assign({}, s));
+            coreMutationVersion++;
+            const subObj = { SubjectID: subId, SubjectName: subName, Period: '' };
+
+            if (mode === 'edit') {
+                const idx = appData.subjects.findIndex(s => String(s.SubjectID) === subId);
+                if (idx > -1) {
+                    subObj.Period = appData.subjects[idx].Period || '';
+                    appData.subjects[idx] = subObj;
+                }
+            } else {
+                appData.subjects.push(subObj);
+            }
+
+            resetSubjectForm();
+            renderSubjects();
+            populateSubjectDropdowns();
+            updateDashboard();
+
+            if (isGasEnvironment) {
+                saveClientCache();
+                pendingSyncCount++;
+                updateConnectionBadge();
+                showToast('บันทึกรายวิชาแล้ว (กำลังซิงก์...)');
+                const onSuccess = () => {
+                    pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                    updateConnectionBadge();
+                    if (pendingSyncCount === 0) showToast('บันทึกรายวิชาลงชีตเรียบร้อยแล้ว!');
+                };
+                const onFail = err => {
+                    pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                    appData.subjects = prevSubjects;
+                    saveClientCache();
+                    renderAll();
+                    updateConnectionBadge();
+                    handleGasError(err);
+                };
+                if (mode === 'edit') {
+                    runGasServer().withSuccessHandler(onSuccess).withFailureHandler(onFail).updateSubject(subObj);
+                } else {
+                    runGasServer().withSuccessHandler(onSuccess).withFailureHandler(onFail).saveSubject(subObj);
+                }
+            } else {
+                saveLocal();
+                showToast('บันทึกรายวิชาสำเร็จ');
+            }
+        }
+
+        function deleteSubjectConfirm(subId, subName) {
+            showConfirmModal(`ต้องการลบรายวิชา "${subId} - ${subName}" และรายการผู้เรียนที่ผูกไว้ใช่หรือไม่?`, () => {
+                const prevSubjects = appData.subjects.slice();
+                const prevMaps = appData.subjectStudents.slice();
+                coreMutationVersion++;
+                appData.subjects = appData.subjects.filter(s => String(s.SubjectID) !== String(subId));
+                appData.subjectStudents = appData.subjectStudents.filter(m => String(m.SubjectID) !== String(subId));
+                renderSubjects();
+                populateSubjectDropdowns();
+                updateDashboard();
+
+                if (isGasEnvironment) {
+                    saveClientCache();
+                    pendingSyncCount++;
+                    updateConnectionBadge();
+                    showToast('ลบรายวิชาแล้ว (กำลังซิงก์...)');
+                    runGasServer()
+                        .withSuccessHandler(() => {
+                            pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                            updateConnectionBadge();
+                            if (pendingSyncCount === 0) showToast('ลบรายวิชาออกจากชีตเรียบร้อยแล้ว');
+                        })
+                        .withFailureHandler(err => {
+                            pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                            appData.subjects = prevSubjects;
+                            appData.subjectStudents = prevMaps;
+                            saveClientCache();
+                            renderAll();
+                            updateConnectionBadge();
+                            handleGasError(err);
+                        })
+                        .deleteSubject(subId);
+                } else {
+                    saveLocal();
+                    showToast('ลบรายวิชาสำเร็จ');
+                }
+            });
+        }
+
+        function renderSubjects() {
+            const tbody = document.getElementById('subject-tbody');
+            if (!tbody) return;
+            const subjects = appData.subjects || [];
+            if (subjects.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center py-8 text-slate-400">ยังไม่มีรายวิชา กรุณาเพิ่มรายวิชาด้านบน</td></tr>`;
+                return;
+            }
+
+            const studentMap = new Map();
+            (appData.students || []).forEach(s => studentMap.set(String(s.StudentID).trim(), s));
+
+            tbody.innerHTML = subjects.map(sub => {
+                const enrolled = (appData.subjectStudents || []).filter(m => String(m.SubjectID).trim() === String(sub.SubjectID).trim());
+                const roomPeriodBadges = new Set();
+                enrolled.forEach(m => {
+                    const std = studentMap.get(String(m.StudentID).trim());
+                    const cls = std ? `${std.Grade}/${std.Room}` : '';
+                    const d = String(m.DayOfWeek || '').trim();
+                    const p = String(m.Period || '').trim();
+                    const dp = [d ? `วัน${d}` : '', p ? `คาบ ${p}` : ''].filter(Boolean).join(' ');
+                    if (cls && dp) roomPeriodBadges.add(`${cls}: ${dp}`);
+                    else if (cls) roomPeriodBadges.add(cls);
+                    else if (dp) roomPeriodBadges.add(dp);
+                });
+
+                const summaryHtml = roomPeriodBadges.size > 0
+                    ? Array.from(roomPeriodBadges).sort().map(txt => `<span class="inline-block px-2 py-0.5 mr-1 mb-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs">${txt}</span>`).join('')
+                    : `<span class="text-slate-400 text-xs">ยังไม่ระบุผู้เรียน/คาบ (${enrolled.length} คน)</span>`;
+
+                const safeId = escapeJsStr(sub.SubjectID);
+                const safeName = escapeJsStr(sub.SubjectName);
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-bold text-slate-800">${sub.SubjectID}</td>
+                        <td class="px-4 py-3 font-medium">${sub.SubjectName}</td>
+                        <td class="px-4 py-3 whitespace-normal max-w-md">${summaryHtml}<div class="text-[11px] text-slate-400 mt-0.5">ผู้เรียนทั้งหมด ${enrolled.length} คน</div></td>
+                        <td class="px-4 py-3 text-center">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <button type="button" onclick="openAssignModal('${safeId}', '${safeName}')" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold">👥 ผู้เรียน (${enrolled.length})</button>
+                                <button type="button" onclick="editSubject('${safeId}')" class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold">แก้ไข</button>
+                                <button type="button" onclick="deleteSubjectConfirm('${safeId}', '${safeName}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-xs font-semibold">ลบ</button>
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        // ==================== Assign Students & Period Modal ====================
+        function resyncAssignModalFromAppData(subId) {
+            assignStateMap = new Map();
+            assignChangedUpserts = new Map();
+            assignChangedRemovals = new Set();
+            assignPeriodInputDirty = false;
+            assignDayInputDirty = false;
+            (appData.subjectStudents || [])
+                .filter(m => String(m.SubjectID).trim() === String(subId).trim())
+                .forEach(m => {
+                    assignStateMap.set(String(m.StudentID).trim(), {
+                        period: String(m.Period || '').trim(),
+                        day: String(m.DayOfWeek || '').trim()
+                    });
+                });
+            if (!document.getElementById('modal-assign').classList.contains('hide') &&
+                String(document.getElementById('modal-subject-id').value).trim() === String(subId).trim()) {
+                renderEnrolledRoomsSummary();
+                renderAssignList();
+            }
+        }
+
+        function openAssignModal(subId, subName) {
+            document.getElementById('modal-subject-id').value = subId;
+            document.getElementById('modal-assign-title').innerText = `เลือกผู้เรียน & วัน/คาบสอน: ${subId} - ${subName}`;
+            document.getElementById('modal-filter-grade').value = '';
+            document.getElementById('modal-filter-room').value = '';
+            document.getElementById('modal-filter-search').value = '';
+            document.getElementById('modal-assign-day').value = '';
+            document.getElementById('modal-assign-period').value = '';
+
+            assignStateMap = new Map();
+            assignChangedUpserts = new Map();
+            assignChangedRemovals = new Set();
+            assignPeriodInputDirty = false;
+            assignDayInputDirty = false;
+
+            (appData.subjectStudents || [])
+                .filter(m => String(m.SubjectID).trim() === String(subId).trim())
+                .forEach(m => {
+                    assignStateMap.set(String(m.StudentID).trim(), {
+                        period: String(m.Period || '').trim(),
+                        day: String(m.DayOfWeek || '').trim()
+                    });
+                });
+
+            renderEnrolledRoomsSummary();
+            updateAssignSaveHint();
+            renderAssignList();
+            document.getElementById('modal-assign').classList.remove('hide');
+        }
+
+        function closeAssignModal() {
+            document.getElementById('modal-assign').classList.add('hide');
+        }
+
+        function updateAssignSaveHint() {
+            const hintEl = document.getElementById('modal-save-hint');
+            if (!hintEl) return;
+            const g = document.getElementById('modal-filter-grade').value;
+            const r = document.getElementById('modal-filter-room').value;
+            if (g && r) {
+                hintEl.innerText = `กำลังจัดการห้อง ${g}/${r} (จะบันทึกเพิ่ม/อัปเดตเฉพาะห้องนี้ ไม่ทับห้องอื่น)`;
+            } else if (g) {
+                hintEl.innerText = `กำลังจัดการชั้น ${g} (จะบันทึกเพิ่ม/อัปเดตเฉพาะรายการที่แก้ไข ไม่ทับห้องอื่น)`;
+            } else {
+                hintEl.innerText = 'เลือกชั้น/ห้อง เลือกวันและกรอกคาบ แล้วกดบันทึก (สามารถเพิ่มทีละห้องได้ต่อเนื่องโดยไม่ทับห้องเดิม)';
+            }
+        }
+
+        function renderEnrolledRoomsSummary() {
+            const listEl = document.getElementById('modal-enrolled-rooms-list');
+            const badgeEl = document.getElementById('modal-total-enrolled-badge');
+            if (!listEl || !badgeEl) return;
+
+            badgeEl.innerText = `รวม ${assignStateMap.size} คน`;
+
+            const studentMap = new Map();
+            (appData.students || []).forEach(s => studentMap.set(String(s.StudentID).trim(), s));
+
+            const roomGroups = new Map();
+            assignStateMap.forEach((info, sid) => {
+                const std = studentMap.get(String(sid).trim());
+                const grade = std ? String(std.Grade || '').trim() : 'อื่นๆ';
+                const room = std ? String(std.Room || '').trim() : '-';
+                const key = `${grade}|${room}`;
+                if (!roomGroups.has(key)) {
+                    roomGroups.set(key, { grade, room, days: new Set(), periods: new Set(), count: 0 });
+                }
+                const grp = roomGroups.get(key);
+                grp.count++;
+                if (info && info.day) grp.days.add(info.day);
+                if (info && info.period) grp.periods.add(info.period);
+            });
+
+            const sortedGroups = Array.from(roomGroups.values()).sort((a, b) => {
+                const gCmp = a.grade.localeCompare(b.grade, 'th');
+                if (gCmp !== 0) return gCmp;
+                return parseInt(a.room || 0, 10) - parseInt(b.room || 0, 10);
+            });
+
+            if (sortedGroups.length === 0) {
+                listEl.innerHTML = `<span class="text-xs text-slate-500">ยังไม่มีห้องเรียนในวิชานี้ — เลือกชั้น/ห้อง เลือกวันและกรอกคาบ แล้วติ๊กเลือกนักเรียนด้านล่างได้เลย</span>`;
+                return;
+            }
+
+            listEl.innerHTML = sortedGroups.map(grp => {
+                const daysArr = Array.from(grp.days);
+                const periodsArr = Array.from(grp.periods);
+                const firstDay = daysArr[0] || '';
+                const firstPeriod = periodsArr[0] || '';
+                const dayText = daysArr.length > 0 ? `วัน${daysArr.join(', ')}` : 'ยังไม่ระบุวัน';
+                const periodText = periodsArr.length > 0 ? `คาบ ${periodsArr.join(', ')}` : 'ยังไม่ระบุคาบ';
+                const safeGrade = escapeJsStr(grp.grade);
+                const safeRoom = escapeJsStr(grp.room);
+                const safePeriod = escapeJsStr(firstPeriod);
+                const safeDay = escapeJsStr(firstDay);
+                const canEditRoom = grp.grade !== 'อื่นๆ';
+
+                return `
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-emerald-200 shadow-sm text-xs">
+                        <span class="font-bold text-slate-800">${grp.grade}/${grp.room}</span>
+                        <span class="text-blue-700 font-medium">| ${dayText}</span>
+                        <span class="text-indigo-700 font-medium">${periodText}</span>
+                        <span class="text-slate-500">(${grp.count} คน)</span>
+                        ${canEditRoom ? `<button type="button" onclick="selectEnrolledRoomForEdit('${safeGrade}', '${safeRoom}', '${safePeriod}', '${safeDay}')" class="ml-0.5 px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold transition-colors">แก้ไข</button>` : ''}
+                        ${canEditRoom ? `<button type="button" onclick="removeEnrolledRoomFromSubject('${safeGrade}', '${safeRoom}')" class="px-1.5 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-600 font-semibold transition-colors">ลบห้องนี้</button>` : ''}
+                    </div>`;
+            }).join('');
+        }
+
+        function selectEnrolledRoomForEdit(grade, room, period, day) {
+            document.getElementById('modal-filter-grade').value = grade || '';
+            document.getElementById('modal-filter-room').value = room || '';
+            document.getElementById('modal-filter-search').value = '';
+            document.getElementById('modal-assign-day').value = day || '';
+            document.getElementById('modal-assign-period').value = period || '';
+            assignPeriodInputDirty = false;
+            assignDayInputDirty = false;
+            updateAssignSaveHint();
+            renderAssignList();
+        }
+
+        function removeEnrolledRoomFromSubject(grade, room) {
+            const subId = document.getElementById('modal-subject-id').value;
+            const roomStudents = (appData.students || []).filter(s =>
+                String(s.Grade || '').trim() === String(grade).trim() &&
+                String(s.Room || '').trim() === String(room).trim()
+            );
+            const removeIds = roomStudents
+                .map(s => String(s.StudentID).trim())
+                .filter(sid => assignStateMap.has(sid));
+
+            if (removeIds.length === 0) return;
+
+            showConfirmModal(`ต้องการลบนักเรียนห้อง ${grade}/${room} (${removeIds.length} คน) ออกจากวิชานี้ใช่หรือไม่? (ห้องอื่นในวิชานี้จะยังคงอยู่ครบ)`, () => {
+                const removeSet = new Set(removeIds);
+                const prevMaps = appData.subjectStudents.map(m => Object.assign({}, m));
+                coreMutationVersion++;
+
+                removeIds.forEach(sid => {
+                    assignStateMap.delete(sid);
+                    assignChangedUpserts.delete(sid);
+                    assignChangedRemovals.delete(sid);
+                });
+
+                appData.subjectStudents = appData.subjectStudents.filter(m =>
+                    !(String(m.SubjectID).trim() === String(subId).trim() && removeSet.has(String(m.StudentID).trim()))
+                );
+
+                renderEnrolledRoomsSummary();
+                renderAssignList();
+                renderSubjects();
+                updateDashboard();
+
+                if (isGasEnvironment) {
+                    saveClientCache();
+                    pendingSyncCount++;
+                    updateConnectionBadge();
+                    showToast(`ลบห้อง ${grade}/${room} ออกจากวิชาแล้ว (กำลังซิงก์...)`);
+
+                    runGasServer()
+                        .withSuccessHandler(res => {
+                            pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                            updateConnectionBadge();
+                            let parsed = typeof res === 'string' ? JSON.parse(res) : res;
+                            if (parsed && parsed.status === 'error') {
+                                appData.subjectStudents = prevMaps;
+                                saveClientCache();
+                                resyncAssignModalFromAppData(subId);
+                                renderSubjects();
+                                updateDashboard();
+                                handleGasError(new Error(parsed.message));
+                                return;
+                            }
+                            if (pendingSyncCount === 0) showToast(`ลบห้อง ${grade}/${room} ออกจากชีตเรียบร้อยแล้ว!`);
+                        })
+                        .withFailureHandler(err => {
+                            pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                            appData.subjectStudents = prevMaps;
+                            saveClientCache();
+                            resyncAssignModalFromAppData(subId);
+                            renderSubjects();
+                            updateDashboard();
+                            updateConnectionBadge();
+                            handleGasError(err);
+                        })
+                        .mergeSubjectStudents(subId, [], removeIds);
+                } else {
+                    saveLocal();
+                    showToast(`ลบห้อง ${grade}/${room} ออกจากวิชาสำเร็จ`);
+                }
+            });
+        }
+
+        function onAssignFilterChange() {
+            assignPeriodInputDirty = false;
+            assignDayInputDirty = false;
+            const g = document.getElementById('modal-filter-grade').value;
+            const r = document.getElementById('modal-filter-room').value;
+            const periodInput = document.getElementById('modal-assign-period');
+            const dayInput = document.getElementById('modal-assign-day');
+
+            if (g && r) {
+                const list = getFilteredModalStudents();
+                let foundPeriod = '';
+                let foundDay = '';
+                for (let i = 0; i < list.length; i++) {
+                    const sid = String(list[i].StudentID).trim();
+                    const info = assignStateMap.get(sid);
+                    if (info) {
+                        if (!foundPeriod && info.period) foundPeriod = info.period;
+                        if (!foundDay && info.day) foundDay = info.day;
+                        if (foundPeriod && foundDay) break;
+                    }
+                }
+                if (periodInput) periodInput.value = foundPeriod;
+                if (dayInput) dayInput.value = foundDay;
+            }
+            updateAssignSaveHint();
+            renderAssignList();
+        }
+
+        function getFilteredModalStudents() {
+            const g = document.getElementById('modal-filter-grade').value;
+            const r = document.getElementById('modal-filter-room').value;
+            const q = document.getElementById('modal-filter-search').value.trim().toLowerCase();
+            return (appData.students || []).filter(s => {
+                if (g && String(s.Grade || '').trim() !== g) return false;
+                if (r && String(s.Room || '').trim() !== r) return false;
+                if (q && !(`${s.StudentID} ${s.Name} ${s.Nickname || ''}`.toLowerCase().includes(q))) return false;
+                return true;
+            }).sort((a, b) => {
+                const gCmp = String(a.Grade || '').localeCompare(String(b.Grade || ''), 'th');
+                if (gCmp !== 0) return gCmp;
+                const rCmp = parseInt(a.Room || 0, 10) - parseInt(b.Room || 0, 10);
+                if (rCmp !== 0) return rCmp;
+                return parseInt(a.No || 0, 10) - parseInt(b.No || 0, 10);
+            });
+        }
+
+        function renderAssignList() {
+            const tbody = document.getElementById('modal-assign-tbody');
+            const list = getFilteredModalStudents();
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">ไม่พบรายชื่อนักเรียนตามตัวกรอง</td></tr>`;
+                document.getElementById('modal-check-all').checked = false;
+                return;
+            }
+
+            const dayOptions = ['', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
+            let allChecked = true;
+            tbody.innerHTML = list.map(std => {
+                const sid = String(std.StudentID).trim();
+                const isChecked = assignStateMap.has(sid);
+                if (!isChecked) allChecked = false;
+                const info = isChecked ? assignStateMap.get(sid) : { period: '', day: '' };
+                const periodVal = info ? info.period : '';
+                const dayVal = info ? info.day : '';
+                const safeSid = escapeJsStr(sid);
+                const dayOptsHtml = dayOptions
+                    .map(d => `<option value="${d}" ${dayVal === d ? 'selected' : ''}>${d ? 'วัน' + d : '-- วัน --'}</option>`)
+                    .join('');
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2 px-2"><input type="checkbox" class="w-4 h-4 modal-std-cb" data-sid="${safeSid}" ${isChecked ? 'checked' : ''} onchange="toggleStudentAssign('${safeSid}', this.checked)"></td>
+                        <td class="py-2 font-medium">${std.StudentID}</td>
+                        <td class="py-2">${std.No ? std.No + '.' : ''} ${std.Name}</td>
+                        <td class="py-2">${std.Grade}/${std.Room}</td>
+                        <td class="py-2">
+                            <select onchange="updateStudentAssignDay('${safeSid}', this.value)" class="w-24 border border-slate-300 rounded-md px-1.5 py-1 text-xs bg-slate-50 focus:bg-white outline-none focus:border-blue-500">
+                                ${dayOptsHtml}
+                            </select>
+                        </td>
+                        <td class="py-2">
+                            <input type="text" value="${escapeJsStr(periodVal)}" placeholder="คาบ" oninput="updateStudentAssignPeriod('${safeSid}', this.value)" class="w-20 border border-slate-300 rounded-md px-2 py-1 text-xs bg-slate-50 focus:bg-white outline-none focus:border-blue-500">
+                        </td>
+                    </tr>`;
+            }).join('');
+
+            document.getElementById('modal-check-all').checked = allChecked;
+        }
+
+        function toggleStudentAssign(sid, isChecked) {
+            const defaultPeriod = document.getElementById('modal-assign-period').value.trim();
+            const defaultDay = document.getElementById('modal-assign-day').value.trim();
+            if (isChecked) {
+                const existing = assignStateMap.has(sid) ? assignStateMap.get(sid) : { period: '', day: '' };
+                const nextInfo = {
+                    period: existing.period || defaultPeriod,
+                    day: existing.day || defaultDay
+                };
+                assignStateMap.set(sid, nextInfo);
+                assignChangedUpserts.set(sid, nextInfo);
+                assignChangedRemovals.delete(sid);
+            } else {
+                assignStateMap.delete(sid);
+                assignChangedUpserts.delete(sid);
+                assignChangedRemovals.add(sid);
+            }
+            renderAssignList();
+            renderEnrolledRoomsSummary();
+        }
+
+        function updateStudentAssignDay(sid, val) {
+            const trimmed = String(val || '').trim();
+            const defaultPeriod = document.getElementById('modal-assign-period').value.trim();
+            if (assignStateMap.has(sid)) {
+                const cur = assignStateMap.get(sid);
+                const nextInfo = { period: cur.period || '', day: trimmed };
+                assignStateMap.set(sid, nextInfo);
+                assignChangedUpserts.set(sid, nextInfo);
+                assignChangedRemovals.delete(sid);
+            } else if (trimmed !== '') {
+                const nextInfo = { period: defaultPeriod, day: trimmed };
+                assignStateMap.set(sid, nextInfo);
+                assignChangedUpserts.set(sid, nextInfo);
+                assignChangedRemovals.delete(sid);
+                const cb = document.querySelector(`.modal-std-cb[data-sid="${sid}"]`);
+                if (cb) cb.checked = true;
+            }
+            renderEnrolledRoomsSummary();
+        }
+
+        function updateStudentAssignPeriod(sid, val) {
+            const trimmed = String(val || '').trim();
+            const defaultDay = document.getElementById('modal-assign-day').value.trim();
+            if (assignStateMap.has(sid)) {
+                const cur = assignStateMap.get(sid);
+                const nextInfo = { period: trimmed, day: cur.day || '' };
+                assignStateMap.set(sid, nextInfo);
+                assignChangedUpserts.set(sid, nextInfo);
+                assignChangedRemovals.delete(sid);
+            } else if (trimmed !== '') {
+                const nextInfo = { period: trimmed, day: defaultDay };
+                assignStateMap.set(sid, nextInfo);
+                assignChangedUpserts.set(sid, nextInfo);
+                assignChangedRemovals.delete(sid);
+                const cb = document.querySelector(`.modal-std-cb[data-sid="${sid}"]`);
+                if (cb) cb.checked = true;
+            }
+            renderEnrolledRoomsSummary();
+        }
+
+        function toggleCheckAll() {
+            const isChecked = document.getElementById('modal-check-all').checked;
+            const defaultPeriod = document.getElementById('modal-assign-period').value.trim();
+            const defaultDay = document.getElementById('modal-assign-day').value.trim();
+            const list = getFilteredModalStudents();
+            list.forEach(std => {
+                const sid = String(std.StudentID).trim();
+                if (isChecked) {
+                    const existing = assignStateMap.has(sid) ? assignStateMap.get(sid) : { period: '', day: '' };
+                    const nextInfo = {
+                        period: existing.period || defaultPeriod,
+                        day: existing.day || defaultDay
+                    };
+                    assignStateMap.set(sid, nextInfo);
+                    assignChangedUpserts.set(sid, nextInfo);
+                    assignChangedRemovals.delete(sid);
+                } else {
+                    assignStateMap.delete(sid);
+                    assignChangedUpserts.delete(sid);
+                    assignChangedRemovals.add(sid);
+                }
+            });
+            renderAssignList();
+            renderEnrolledRoomsSummary();
+        }
+
+        function applyPeriodToCheckedVisible() {
+            const periodVal = document.getElementById('modal-assign-period').value.trim();
+            const dayVal = document.getElementById('modal-assign-day').value.trim();
+            if (!periodVal && !dayVal && !assignDayInputDirty) {
+                showToast('กรุณาเลือกวันหรือกรอกคาบเรียนก่อนกดกำหนด', true);
+                return;
+            }
+            const list = getFilteredModalStudents();
+            let count = 0;
+            list.forEach(std => {
+                const sid = String(std.StudentID).trim();
+                if (assignStateMap.has(sid)) {
+                    const cur = assignStateMap.get(sid);
+                    const nextInfo = {
+                        period: periodVal || cur.period || '',
+                        day: (dayVal || assignDayInputDirty) ? dayVal : (cur.day || '')
+                    };
+                    assignStateMap.set(sid, nextInfo);
+                    assignChangedUpserts.set(sid, nextInfo);
+                    assignChangedRemovals.delete(sid);
+                    count++;
+                }
+            });
+            assignPeriodInputDirty = false;
+            assignDayInputDirty = false;
+            renderAssignList();
+            renderEnrolledRoomsSummary();
+            const desc = [dayVal ? `วัน${dayVal}` : '', periodVal ? `คาบ ${periodVal}` : ''].filter(Boolean).join(' ');
+            showToast(`กำหนด "${desc || 'ค่าว่าง'}" ให้ผู้เรียนที่ติ๊กอยู่ ${count} คนแล้ว`);
+        }
+
+        function saveAssignedStudents() {
+            const subId = document.getElementById('modal-subject-id').value;
+            const periodInputVal = document.getElementById('modal-assign-period').value.trim();
+            const dayInputVal = document.getElementById('modal-assign-day').value.trim();
+            const visibleList = getFilteredModalStudents();
+
+            // หากผู้ใช้เลือกวันหรือพิมพ์คาบใหม่ในแถบด้านบนแล้วกดบันทึกทันที ให้นำไปใส่ให้คนที่ติ๊กอยู่ในรายการที่แสดงอัตโนมัติ
+            if (periodInputVal || dayInputVal || assignDayInputDirty) {
+                visibleList.forEach(std => {
+                    const sid = String(std.StudentID).trim();
+                    if (assignStateMap.has(sid)) {
+                        const cur = assignStateMap.get(sid);
+                        let nextPeriod = cur.period || '';
+                        let nextDay = cur.day || '';
+                        let changed = false;
+
+                        if (periodInputVal && (assignPeriodInputDirty || !nextPeriod)) {
+                            nextPeriod = periodInputVal;
+                            changed = true;
+                        }
+                        if (assignDayInputDirty || (dayInputVal && !nextDay)) {
+                            nextDay = dayInputVal;
+                            changed = true;
+                        }
+                        if (changed) {
+                            const nextInfo = { period: nextPeriod, day: nextDay };
+                            assignStateMap.set(sid, nextInfo);
+                            assignChangedUpserts.set(sid, nextInfo);
+                            assignChangedRemovals.delete(sid);
+                        }
+                    }
+                });
+            }
+
+            const upserts = [];
+            assignChangedUpserts.forEach((info, sid) => {
+                if (!assignChangedRemovals.has(sid)) {
+                    upserts.push({
+                        StudentID: sid,
+                        Period: info ? info.period : '',
+                        DayOfWeek: info ? info.day : ''
+                    });
+                }
+            });
+            const removeIds = Array.from(assignChangedRemovals);
+
+            if (upserts.length === 0 && removeIds.length === 0) {
+                showToast('ไม่มีการเปลี่ยนแปลงข้อมูลผู้เรียนในหน้านี้', true);
+                return;
+            }
+
+            const prevMaps = appData.subjectStudents.map(m => Object.assign({}, m));
+            const removeSet = new Set(removeIds);
+            const upsertMap = new Map(upserts.map(u => [String(u.StudentID).trim(), u]));
+
+            coreMutationVersion++;
+            // ผสานข้อมูลเฉพาะนักเรียนที่มีการเปลี่ยนแปลง (เก็บรักษาห้องอื่นในวิชานี้ไว้ 100%)
+            appData.subjectStudents = appData.subjectStudents
+                .filter(m => {
+                    if (String(m.SubjectID).trim() !== String(subId).trim()) return true;
+                    const sid = String(m.StudentID).trim();
+                    return !removeSet.has(sid) && !upsertMap.has(sid);
+                })
+                .concat(upserts.map(u => ({
+                    SubjectID: subId,
+                    StudentID: u.StudentID,
+                    Period: u.Period,
+                    DayOfWeek: u.DayOfWeek
+                })));
+
+            assignChangedUpserts = new Map();
+            assignChangedRemovals = new Set();
+            assignPeriodInputDirty = false;
+            assignDayInputDirty = false;
+
+            const g = document.getElementById('modal-filter-grade').value;
+            const r = document.getElementById('modal-filter-room').value;
+            const roomLabel = (g && r) ? `ห้อง ${g}/${r}` : 'ผู้เรียนที่เลือก';
+
+            // เปิดหน้าต่างค้างไว้เพื่อให้ครูเห็นป้ายห้องด้านบนและเลือกเพิ่มห้องอื่นต่อได้ทันที
+            renderEnrolledRoomsSummary();
+            renderAssignList();
+            renderSubjects();
+            updateDashboard();
+
+            if (isGasEnvironment) {
+                saveClientCache();
+                pendingSyncCount++;
+                updateConnectionBadge();
+                showToast(`บันทึก${roomLabel}เข้าวิชาแล้ว (กำลังซิงก์...) สามารถเพิ่มห้องอื่นต่อได้ทันที`);
+
+                runGasServer()
+                    .withSuccessHandler(res => {
+                        pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                        updateConnectionBadge();
+                        let parsed = typeof res === 'string' ? JSON.parse(res) : res;
+                        if (parsed && parsed.status === 'error') {
+                            appData.subjectStudents = prevMaps;
+                            saveClientCache();
+                            resyncAssignModalFromAppData(subId);
+                            renderSubjects();
+                            updateDashboard();
+                            handleGasError(new Error(parsed.message));
+                            return;
+                        }
+                        if (pendingSyncCount === 0) showToast(`บันทึก${roomLabel}ลงชีตเรียบร้อยแล้ว! (ห้องอื่นยังคงอยู่ครบ)`);
+                    })
+                    .withFailureHandler(err => {
+                        pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                        appData.subjectStudents = prevMaps;
+                        saveClientCache();
+                        resyncAssignModalFromAppData(subId);
+                        renderSubjects();
+                        updateDashboard();
+                        updateConnectionBadge();
+                        handleGasError(err);
+                    })
+                    .mergeSubjectStudents(subId, upserts, removeIds);
+            } else {
+                saveLocal();
+                showToast(`บันทึก${roomLabel}เข้าวิชาสำเร็จ! สามารถเพิ่มห้องอื่นต่อได้ทันที`);
+            }
+        }
+
+        // ==================== Attendance Checking ====================
+        function updateAttendanceFilters() {
+            const subId = document.getElementById('att-subject').value;
+            const grade = document.getElementById('att-grade').value;
+            const room = document.getElementById('att-room').value;
+            const periodInput = document.getElementById('att-period');
+            if (!subId || !periodInput) return;
+
+            const studentMap = new Map();
+            (appData.students || []).forEach(s => studentMap.set(String(s.StudentID).trim(), s));
+
+            const matchedMaps = (appData.subjectStudents || []).filter(m => {
+                if (String(m.SubjectID).trim() !== String(subId).trim()) return false;
+                const std = studentMap.get(String(m.StudentID).trim());
+                if (!std) return false;
+                if (grade && String(std.Grade || '').trim() !== grade) return false;
+                if (room && String(std.Room || '').trim() !== room) return false;
+                return String(m.Period || '').trim() !== '';
+            });
+
+            if (matchedMaps.length > 0) {
+                const todayDayName = THAI_DAY_NAMES[new Date().getDay()];
+                const todayMatch = matchedMaps.find(m => String(m.DayOfWeek || '').trim() === todayDayName);
+                periodInput.value = String((todayMatch || matchedMaps[0]).Period).trim();
+            } else {
+                const sub = (appData.subjects || []).find(s => String(s.SubjectID).trim() === String(subId).trim());
+                if (sub && sub.Period) periodInput.value = String(sub.Period).trim();
+            }
+        }
+
+        function markAllPresent() {
+            document.querySelectorAll('.att-student-item').forEach(item => {
+                const sid = item.getAttribute('data-sid');
+                const radio = item.querySelector(`input[name="st_${sid}"][value="มาเรียน"]`);
+                if (radio) radio.checked = true;
+            });
+            showToast('เลือกสถานะ "มาเรียน" ให้ทุกคนแล้ว');
+        }
+
+        async function loadAttendanceList(e) {
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+            try {
+                const subId = document.getElementById('att-subject').value;
+                const grade = document.getElementById('att-grade').value;
+                const room = document.getElementById('att-room').value;
+                const period = document.getElementById('att-period').value.trim();
+                const date = document.getElementById('att-date').value;
+
+                if (!subId) {
+                    showToast('กรุณาเลือกวิชาที่สอนก่อนดึงรายชื่อ', true);
+                    return;
+                }
+                if (!period) {
+                    showToast('กรุณากรอกคาบเรียน (เช่น 1, 1-2, 6-7)', true);
+                    return;
+                }
+                if (!date) {
+                    showToast('กรุณาเลือกวันที่เช็คชื่อ', true);
+                    return;
+                }
+
+                if (isGasEnvironment && !isFullAttendanceLoaded && attendanceLoadPromise) {
+                    showLoading(true);
+                    await attendanceLoadPromise;
+                    showLoading(false);
+                }
+
+                const enrolledSids = (appData.subjectStudents || [])
+                    .filter(m => String(m.SubjectID).trim() === String(subId).trim())
+                    .map(m => String(m.StudentID).trim());
+                let targets = (appData.students || []).filter(s => enrolledSids.includes(String(s.StudentID).trim()));
+
+                if (grade) targets = targets.filter(s => String(s.Grade || '').trim() === String(grade).trim());
+                if (room) targets = targets.filter(s => String(s.Room || '').trim() === String(room).trim());
+
+                document.getElementById('attendance-list-container').classList.remove('hide');
+                const cardsContainer = document.getElementById('attendance-cards');
+                document.getElementById('att-count-summary').innerText = `นักเรียนทั้งหมด ${targets.length} คน`;
+
+                // รีเซ็ตสีปุ่มคัดลอกส่ง LINE
+                const lineBtn = document.getElementById('btn-copy-line');
+                if (lineBtn) {
+                    lineBtn.className = 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 font-semibold py-2.5 px-3.5 sm:px-4 rounded-xl shadow-sm flex items-center gap-1.5 text-xs sm:text-sm transition-all active:scale-95';
+                }
+
+                if (targets.length === 0) {
+                    cardsContainer.innerHTML = `<div class="col-span-full bg-white p-8 rounded-xl text-center text-slate-500 border border-slate-200">ไม่พบรายชื่อนักเรียนในวิชานี้ (กรุณาไปที่เมนู "จัดการวิชา" แล้วกดปุ่ม "ผู้เรียน" เพื่อเพิ่มนักเรียนเข้าวิชาก่อน)</div>`;
+                    return;
+                }
+
+                const existings = (appData.attendance || []).filter(a => String(a.SubjectID) === String(subId) && a.Date === date && String(a.Period) === period);
+
+                const statusOptions = [
+                    { val: 'มาเรียน', label: 'มาเรียน', activeClass: 'peer-checked:bg-green-600 peer-checked:text-white peer-checked:border-green-600' },
+                    { val: 'ขาดเรียน', label: 'ขาด', activeClass: 'peer-checked:bg-red-600 peer-checked:text-white peer-checked:border-red-600' },
+                    { val: 'มาสาย', label: 'มาสาย', activeClass: 'peer-checked:bg-amber-500 peer-checked:text-white peer-checked:border-amber-500' },
+                    { val: 'ลาป่วย', label: 'ลาป่วย', activeClass: 'peer-checked:bg-sky-600 peer-checked:text-white peer-checked:border-sky-600' },
+                    { val: 'ลา', label: 'ลากิจ', activeClass: 'peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600' },
+                    { val: 'กิจกรรม', label: 'กิจกรรม', activeClass: 'peer-checked:bg-purple-600 peer-checked:text-white peer-checked:border-purple-600' },
+                    { val: 'หนีเรียน', label: 'หนีเรียน', activeClass: 'peer-checked:bg-rose-800 peer-checked:text-white peer-checked:border-rose-800' }
+                ];
+
+                const cardsHtml = targets.slice().sort((a, b) => parseInt(a.No || 0, 10) - parseInt(b.No || 0, 10)).map(std => {
+                    const ex = existings.find(r => String(r.StudentID) === String(std.StudentID));
+                    const st = ex ? ex.Status : 'มาเรียน';
+                    const imgSrc = resolveStudentImage(std.ImageURL);
+                    const safeSid = escapeJsStr(std.StudentID);
+
+                    const imgHtml = imgSrc
+                        ? `<div class="relative group cursor-pointer" onclick="openStudentImagePreview('${safeSid}')">
+                               <img loading="lazy" src="${imgSrc}" class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border-2 border-blue-200 shadow-sm bg-slate-100" onerror="handleImgError(this, 'large')">
+                               <span class="absolute bottom-1 right-1 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded-md">🔍 ขยาย</span>
+                           </div>`
+                        : `<div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400">
+                               <svg class="w-8 h-8 mb-1 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                               <span class="text-[10px]">ไม่มีรูป</span>
+                           </div>`;
+
+                    const buttonsHtml = statusOptions.map(opt => `
+                        <label class="cursor-pointer select-none">
+                            <input type="radio" name="st_${std.StudentID}" value="${opt.val}" ${st === opt.val ? 'checked' : ''} class="peer hidden">
+                            <div class="py-2 px-1 text-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-xs sm:text-sm font-medium transition-all ${opt.activeClass} peer-checked:shadow-sm active:scale-95">
+                                ${opt.label}
+                            </div>
+                        </label>
+                    `).join('');
+
+                    return `
+                        <div class="att-student-item bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3.5" data-sid="${std.StudentID}">
+                            <div class="flex items-center gap-4">
+                                <div class="flex flex-col items-center flex-shrink-0">
+                                    ${imgHtml}
+                                    <span class="mt-1.5 px-2.5 py-0.5 bg-blue-50 text-blue-700 font-bold text-xs sm:text-sm rounded-full border border-blue-200">${std.Nickname || '-'}</span>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <span class="bg-slate-800 text-white text-xs font-semibold px-2 py-0.5 rounded-md">เลขที่ ${std.No || '-'}</span>
+                                        <span class="text-xs text-slate-500 font-medium">${std.Grade}/${std.Room}</span>
+                                    </div>
+                                    <div class="text-xs text-slate-400 font-medium">รหัส: ${std.StudentID}</div>
+                                    <div class="text-sm sm:text-base font-bold text-slate-800 truncate">${std.Name}</div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5 pt-2 border-t border-slate-100">
+                                ${buttonsHtml}
+                            </div>
+                        </div>`;
+                });
+                cardsContainer.innerHTML = cardsHtml.join('');
+            } catch (err) {
+                handleGasError(err);
+            }
+        }
+
+        function saveAttendanceData(e) {
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+            const subId = document.getElementById('att-subject').value;
+            const date = document.getElementById('att-date').value;
+            const period = document.getElementById('att-period').value.trim();
+
+            const items = document.querySelectorAll('.att-student-item');
+            if (items.length === 0) return;
+
+            const records = [];
+            items.forEach(item => {
+                const sid = item.getAttribute('data-sid');
+                const checked = item.querySelector(`input[name="st_${sid}"]:checked`);
+                const status = checked ? checked.value : 'มาเรียน';
+                records.push({ Date: date, SubjectID: subId, Period: period, StudentID: sid, Status: status });
+            });
+
+            const prevAttendance = appData.attendance.map(a => Object.assign({}, a));
+            attMutationVersion++;
+            records.forEach(rec => {
+                let idx = appData.attendance.findIndex(a => a.Date === rec.Date && String(a.SubjectID) === String(rec.SubjectID) && String(a.Period) === String(rec.Period) && String(a.StudentID) === String(rec.StudentID));
+                if (idx > -1) appData.attendance[idx].Status = rec.Status;
+                else appData.attendance.push(rec);
+            });
+            updateDashboard();
+
+            const lineBtn = document.getElementById('btn-copy-line');
+            if (lineBtn) {
+                lineBtn.className = 'bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 font-semibold py-2.5 px-3.5 sm:px-4 rounded-xl shadow-md flex items-center gap-1.5 text-xs sm:text-sm transition-all active:scale-95';
+            }
+
+            if (isGasEnvironment) {
+                saveClientCache();
+                const btn = document.getElementById('btn-save-att');
+                btn.disabled = true;
+                setTimeout(() => { btn.disabled = false; }, 600);
+
+                pendingSyncCount++;
+                updateConnectionBadge();
+                showToast("บันทึกการเช็คชื่อแล้ว! กดปุ่ม 'คัดลอกส่ง LINE' เพื่อแชร์สรุปยอดได้ทันที");
+
+                runGasServer()
+                    .withSuccessHandler(res => {
+                        pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                        updateConnectionBadge();
+                        let parsed = typeof res === 'string' ? JSON.parse(res) : res;
+                        if (parsed && parsed.status === 'error') {
+                            appData.attendance = prevAttendance;
+                            saveClientCache();
+                            updateDashboard();
+                            handleGasError(new Error(parsed.message));
+                            return;
+                        }
+                        if (pendingSyncCount === 0) {
+                            showToast('ซิงก์ข้อมูลการเช็คชื่อลงชีตเรียบร้อยแล้ว!');
+                        }
+                    })
+                    .withFailureHandler(err => {
+                        pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                        appData.attendance = prevAttendance;
+                        saveClientCache();
+                        updateDashboard();
+                        updateConnectionBadge();
+                        handleGasError(err);
+                    })
+                    .saveAttendanceRecord(records);
+            } else {
+                saveLocal();
+                showToast("บันทึกการเช็คชื่อสำเร็จ! กดปุ่ม 'คัดลอกส่ง LINE' เพื่อแชร์สรุปยอดได้ทันที");
+            }
+        }
+
+        // ==================== LINE Summary ====================
+        function buildLineSummaryText() {
+            const subId = document.getElementById('att-subject').value;
+            const date = document.getElementById('att-date').value;
+            const period = document.getElementById('att-period').value.trim();
+            const grade = document.getElementById('att-grade').value;
+            const room = document.getElementById('att-room').value;
+
+            const items = document.querySelectorAll('.att-student-item');
+            if (items.length === 0) return '';
+
+            const sub = (appData.subjects || []).find(s => String(s.SubjectID) === String(subId));
+            const subLabel = sub ? `${sub.SubjectID} ${sub.SubjectName}` : subId;
+
+            const studentMap = new Map();
+            (appData.students || []).forEach(s => studentMap.set(String(s.StudentID), s));
+
+            const classSet = new Set();
+            let presentCount = 0;
+            let absentCount = 0;
+            let leaveCount = 0;
+            let skipCount = 0;
+            let lateCount = 0;
+            let activityCount = 0;
+            const notPresentNames = [];
+
+            items.forEach(item => {
+                const sid = item.getAttribute('data-sid');
+                const std = studentMap.get(String(sid));
+                const checked = item.querySelector(`input[name="st_${sid}"]:checked`);
+                const st = checked ? checked.value : 'มาเรียน';
+                const stdName = std ? std.Name : sid;
+
+                if (std && std.Grade) {
+                    classSet.add(`${std.Grade}/${std.Room || ''}`);
+                }
+
+                // การนับเวลาเรียน: มาเรียน, มาสาย และ กิจกรรม ให้นับเป็นมาเรียน (แต่แสดงรายชื่อกิจกรรมในสรุปส่ง LINE ด้วย)
+                if (st === 'มาเรียน') {
+                    presentCount++;
+                } else if (st === 'กิจกรรม') {
+                    presentCount++;
+                    activityCount++;
+                    notPresentNames.push(`${stdName} (กิจกรรม)`);
+                } else if (st === 'มาสาย') {
+                    presentCount++;
+                    lateCount++;
+                    notPresentNames.push(`${stdName} (มาสาย)`);
+                } else if (st === 'ขาดเรียน') {
+                    absentCount++;
+                    notPresentNames.push(`${stdName} (ขาด)`);
+                } else if (st === 'ลาป่วย') {
+                    leaveCount++;
+                    notPresentNames.push(`${stdName} (ลาป่วย)`);
+                } else if (st === 'ลา') {
+                    leaveCount++;
+                    notPresentNames.push(`${stdName} (ลากิจ)`);
+                } else if (st === 'หนีเรียน') {
+                    skipCount++;
+                    notPresentNames.push(`${stdName} (หนีเรียน)`);
+                }
+            });
+
+            const classLabel = (grade && room)
+                ? `${grade}/${room}`
+                : (classSet.size > 0 ? Array.from(classSet).join(', ') : 'ทุกห้อง');
+
+            const thaiDate = date
+                ? new Date(date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })
+                : '-';
+
+            const presentExtra = activityCount > 0 ? ` (รวมกิจกรรม ${activityCount})` : '';
+            let summaryLine = `✅ มาเรียน: ${presentCount} คน${presentExtra} | ❌ ขาด: ${absentCount} คน | 📝 ลา: ${leaveCount} คน`;
+            if (skipCount > 0) summaryLine += ` | 🚫 หนีเรียน: ${skipCount} คน`;
+            if (lateCount > 0) summaryLine += ` | ⏰ มาสาย: ${lateCount} คน`;
+
+            const namesLine = notPresentNames.length > 0
+                ? `รายชื่อผู้ไม่มาเรียน/หมายเหตุ:\n${notPresentNames.map((name, idx) => `${idx + 1}. ${name}`).join('\n')}`
+                : `รายชื่อผู้ไม่มาเรียน: ไม่มี (มาเรียนครบทุกคน)`;
+
+            return [
+                `📋 สรุปการเข้าเรียน วิชา ${subLabel} (${classLabel})`,
+                `📅 วันที่ ${thaiDate} คาบ ${period}`,
+                summaryLine,
+                namesLine
+            ].join('\n');
+        }
+
+        function copyTextToClipboard(text) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                return ok;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function openLineSummaryModal() {
+            const text = buildLineSummaryText();
+            if (!text) {
+                showToast('กรุณาดึงรายชื่อนักเรียนก่อนคัดลอกสรุปยอด', true);
+                return;
+            }
+            const ta = document.getElementById('line-summary-text');
+            const statusEl = document.getElementById('line-copy-status');
+            if (ta) ta.value = text;
+            document.getElementById('modal-line-summary').classList.remove('hide');
+
+            const copied = copyTextToClipboard(text);
+            if (statusEl) {
+                statusEl.innerText = copied
+                    ? '✅ คัดลอกข้อความลงคลิปบอร์ดแล้ว! นำไปกดวาง (Paste) ในแอป LINE ได้เลย'
+                    : 'กดปุ่ม "คัดลอกข้อความ" ด้านล่างเพื่อคัดลอกไปวางใน LINE';
+            }
+            if (copied) showToast('คัดลอกสรุปยอดส่ง LINE เรียบร้อยแล้ว!');
+        }
+
+        function copyTextFromLineModal() {
+            const ta = document.getElementById('line-summary-text');
+            if (!ta) return;
+            ta.select();
+            const copied = copyTextToClipboard(ta.value);
+            if (copied) {
+                const statusEl = document.getElementById('line-copy-status');
+                if (statusEl) statusEl.innerText = '✅ คัดลอกข้อความเรียบร้อยแล้ว! นำไปกดวาง (Paste) ในแอป LINE ได้เลย';
+                showToast('คัดลอกข้อความส่ง LINE เรียบร้อยแล้ว!');
+            } else {
+                showToast('กรุณากดค้างที่ข้อความในกล่องเพื่อคัดลอก', true);
+            }
+        }
+
+        function closeLineSummaryModal() {
+            document.getElementById('modal-line-summary').classList.add('hide');
+        }
+
+        // ==================== Attendance History ====================
+        function resetHistoryFilters() {
+            const s = document.getElementById('hist-subject');
+            const g = document.getElementById('hist-grade');
+            const d = document.getElementById('hist-date');
+            if (s) s.value = '';
+            if (g) g.value = '';
+            if (d) d.value = '';
+            renderAttendanceHistory();
+        }
+
+        async function renderAttendanceHistory() {
+            const tbody = document.getElementById('history-tbody');
+            const badge = document.getElementById('hist-count-badge');
+            if (!tbody) return;
+
+            if (isGasEnvironment && !isFullAttendanceLoaded && attendanceLoadPromise) {
+                showLoading(true);
+                await attendanceLoadPromise;
+                showLoading(false);
+            }
+
+            const filterSub = (document.getElementById('hist-subject') || {}).value || '';
+            const filterGrade = (document.getElementById('hist-grade') || {}).value || '';
+            const filterDate = (document.getElementById('hist-date') || {}).value || '';
+
+            const studentMap = new Map();
+            (appData.students || []).forEach(s => studentMap.set(String(s.StudentID), s));
+            const subjectMap = new Map();
+            (appData.subjects || []).forEach(s => subjectMap.set(String(s.SubjectID), s));
+
+            const sessionMap = new Map();
+            (appData.attendance || []).forEach(a => {
+                const key = `${a.Date}|${a.SubjectID}|${a.Period}`;
+                if (!sessionMap.has(key)) {
+                    sessionMap.set(key, {
+                        date: String(a.Date || ''),
+                        subjectId: String(a.SubjectID || ''),
+                        period: String(a.Period || ''),
+                        total: 0,
+                        present: 0,
+                        other: 0,
+                        grades: new Set(),
+                        rooms: new Set(),
+                        classLabels: new Set()
+                    });
+                }
+                const sess = sessionMap.get(key);
+                sess.total++;
+                if (a.Status === 'มาเรียน' || a.Status === 'มาสาย' || a.Status === 'กิจกรรม') sess.present++;
+                else sess.other++;
+
+                const std = studentMap.get(String(a.StudentID));
+                if (std) {
+                    if (std.Grade) sess.grades.add(String(std.Grade));
+                    if (std.Room) sess.rooms.add(String(std.Room));
+                    sess.classLabels.add(`${std.Grade || ''}/${std.Room || ''}`);
+                }
+            });
+
+            let sessions = Array.from(sessionMap.values()).filter(sess => {
+                if (filterSub && sess.subjectId !== filterSub) return false;
+                if (filterDate && sess.date !== filterDate) return false;
+                if (filterGrade && !sess.grades.has(filterGrade)) return false;
+                return true;
+            });
+
+            sessions.sort((a, b) => {
+                if (a.date !== b.date) return b.date.localeCompare(a.date);
+                const pa = parseInt(parsePeriodList(a.period)[0] || 0, 10);
+                const pb = parseInt(parsePeriodList(b.period)[0] || 0, 10);
+                if (pa !== pb) return pb - pa;
+                return a.subjectId.localeCompare(b.subjectId, 'th');
+            });
+
+            if (badge) badge.innerText = `${sessions.length} รายการ`;
+
+            if (sessions.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-400">ไม่พบประวัติการเช็คชื่อตามเงื่อนไขที่เลือก</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = sessions.map(sess => {
+                const sub = subjectMap.get(sess.subjectId);
+                const subName = sub ? `${sess.subjectId} - ${sub.SubjectName}` : sess.subjectId;
+                const thaiDate = sess.date
+                    ? new Date(sess.date + 'T00:00:00').toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: 'numeric' })
+                    : '-';
+                const classText = sess.classLabels.size > 0 ? Array.from(sess.classLabels).sort().join(', ') : '-';
+                const editGrade = sess.grades.size === 1 ? Array.from(sess.grades)[0] : '';
+                const editRoom = sess.rooms.size === 1 ? Array.from(sess.rooms)[0] : '';
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-medium text-slate-800">${thaiDate}<div class="text-[10px] text-slate-400">${sess.date}</div></td>
+                        <td class="px-4 py-3 font-medium">${subName}</td>
+                        <td class="px-4 py-3">${classText}</td>
+                        <td class="px-4 py-3"><span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-md text-xs font-semibold">คาบ ${sess.period}</span></td>
+                        <td class="px-4 py-3">
+                            <span class="text-green-600 font-semibold">มา ${sess.present}</span>
+                            <span class="text-slate-300 mx-1">|</span>
+                            <span class="${sess.other > 0 ? 'text-red-600 font-semibold' : 'text-slate-400'}">ขาด/ลา ${sess.other}</span>
+                            <span class="text-xs text-slate-400 ml-1">(รวม ${sess.total})</span>
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            <div class="flex justify-center gap-1.5">
+                                <button type="button" onclick="editAttendanceHistory('${escapeJsStr(sess.date)}', '${escapeJsStr(sess.subjectId)}', '${escapeJsStr(sess.period)}', '${escapeJsStr(editGrade)}', '${escapeJsStr(editRoom)}')" class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold transition-colors">✏️ แก้ไขทันที</button>
+                                <button type="button" onclick="deleteAttendanceHistory('${escapeJsStr(sess.date)}', '${escapeJsStr(sess.subjectId)}', '${escapeJsStr(sess.period)}', '${escapeJsStr(thaiDate + ' ' + sess.subjectId + ' คาบ ' + sess.period)}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-xs font-semibold transition-colors">🗑️ ลบรายการ</button>
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function editAttendanceHistory(date, subjectId, period, grade, room) {
+            nav('attendance');
+            document.getElementById('att-subject').value = subjectId;
+            document.getElementById('att-grade').value = grade || '';
+            document.getElementById('att-room').value = room || '';
+            document.getElementById('att-period').value = period || '';
+            document.getElementById('att-date').value = date;
+            loadAttendanceList();
+            showToast('เปิดรายการเช็คชื่อเดิมพร้อมแก้ไขแล้ว');
+        }
+
+        function deleteAttendanceHistory(date, subjectId, period, labelText) {
+            showConfirmModal(`ต้องการลบประวัติการเช็คชื่อ "${labelText}" ทั้งหมดในคาบนี้ใช่หรือไม่?`, () => {
+                const prevAttendance = appData.attendance.slice();
+                attMutationVersion++;
+                appData.attendance = appData.attendance.filter(a => !(String(a.Date) === String(date) && String(a.SubjectID) === String(subjectId) && String(a.Period) === String(period)));
+                updateDashboard();
+                renderAttendanceHistory();
+
+                if (isGasEnvironment) {
+                    saveClientCache();
+                    pendingSyncCount++;
+                    updateConnectionBadge();
+                    showToast('ลบรายการแล้ว (กำลังซิงก์ลงชีต...)');
+
+                    runGasServer()
+                        .withSuccessHandler(res => {
+                            pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                            updateConnectionBadge();
+                            let parsed = typeof res === 'string' ? JSON.parse(res) : res;
+                            if (parsed && parsed.status === 'error') {
+                                appData.attendance = prevAttendance;
+                                saveClientCache();
+                                updateDashboard();
+                                renderAttendanceHistory();
+                                handleGasError(new Error(parsed.message));
+                                return;
+                            }
+                            if (pendingSyncCount === 0) showToast('ลบประวัติการเช็คชื่อออกจากชีตเรียบร้อยแล้ว!');
+                        })
+                        .withFailureHandler(err => {
+                            pendingSyncCount = Math.max(0, pendingSyncCount - 1);
+                            appData.attendance = prevAttendance;
+                            saveClientCache();
+                            updateDashboard();
+                            renderAttendanceHistory();
+                            updateConnectionBadge();
+                            handleGasError(err);
+                        })
+                        .deleteAttendanceSession(date, subjectId, period);
+                } else {
+                    saveLocal();
+                    showToast('ลบประวัติการเช็คชื่อสำเร็จ (โหมดจำลอง)');
+                }
+            });
+        }
+
+        // ==================== Report (แยกคาบคู่ + PDF/Excel) ====================
+        function parsePeriodList(periodStr) {
+            let str = String(periodStr || '1').trim();
+            const isoMatch = str.match(/^\d{4}-0?(\d{1,2})-0?(\d{1,2})$/);
+            if (isoMatch) {
+                const n1 = parseInt(isoMatch[1], 10);
+                const n2 = parseInt(isoMatch[2], 10);
+                str = Math.min(n1, n2) + '-' + Math.max(n1, n2);
+            }
+            str = str.replace(/[–—]/g, '-');
+            let list = [];
+            if (str.indexOf('-') !== -1) {
+                let parts = str.split('-');
+                let pStart = parseInt(parts[0].trim(), 10);
+                let pEnd = parseInt(parts[1].trim(), 10);
+                if (!isNaN(pStart) && !isNaN(pEnd) && pEnd >= pStart && (pEnd - pStart) <= 12) {
+                    for (let p = pStart; p <= pEnd; p++) list.push(String(p));
+                } else {
+                    list.push(str);
+                }
+            } else if (str.indexOf(',') !== -1) {
+                str.split(',').forEach(p => {
+                    let trimmed = p.trim();
+                    if (trimmed) list.push(trimmed);
+                });
+            } else {
+                list.push(str);
+            }
+            return list.length > 0 ? list : [str];
+        }
+
+        async function generateReport(e) {
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+
+            if (isGasEnvironment && !isFullAttendanceLoaded && attendanceLoadPromise) {
+                showLoading(true);
+                await attendanceLoadPromise;
+                showLoading(false);
+            }
+
+            const subId = document.getElementById('rep-subject').value;
+            const grade = document.getElementById('rep-grade').value;
+            const room = document.getElementById('rep-room').value;
+            const start = document.getElementById('rep-start').value;
+            const end = document.getElementById('rep-end').value;
+            const search = document.getElementById('rep-search').value.toLowerCase();
+
+            let targets = (appData.students || []).filter(s => {
+                return (!grade || s.Grade === grade) && (!room || String(s.Room) === room) && (!search || s.Name.toLowerCase().includes(search) || String(s.StudentID).includes(search));
+            });
+
+            if (subId) {
+                const enrolled = (appData.subjectStudents || []).filter(m => String(m.SubjectID) === String(subId)).map(m => String(m.StudentID));
+                targets = targets.filter(s => enrolled.includes(String(s.StudentID)));
+            }
+
+            const targetIdSet = new Set(targets.map(s => String(s.StudentID)));
+
+            let att = (appData.attendance || []).filter(a => {
+                if (!targetIdSet.has(String(a.StudentID))) return false;
+                let matchSub = !subId || String(a.SubjectID) === String(subId);
+                let matchDate = true;
+                if (start && a.Date < start) matchDate = false;
+                if (end && a.Date > end) matchDate = false;
+                return matchSub && matchDate;
+            });
+
+            let rawSessionMap = new Map();
+            let attLookup = new Map();
+
+            att.forEach(a => {
+                let periods = parsePeriodList(a.Period);
+                periods.forEach(p => {
+                    let sKey = a.Date + '|' + p;
+                    if (!rawSessionMap.has(sKey)) {
+                        rawSessionMap.set(sKey, { date: a.Date, period: p, subjectId: a.SubjectID });
+                    }
+                    attLookup.set(String(a.StudentID) + '|' + sKey, a.Status);
+                });
+            });
+
+            let expandedSessions = Array.from(rawSessionMap.values());
+            expandedSessions.sort((a, b) => {
+                if (a.date !== b.date) return a.date.localeCompare(b.date);
+                return parseInt(a.period || 0, 10) - parseInt(b.period || 0, 10);
+            });
+
+            const thead = document.getElementById('report-thead');
+            const tbody = document.getElementById('report-tbody');
+
+            let thHtml = `<tr><th class="px-3 py-2 border-b">รหัส</th><th class="px-3 py-2 border-b text-left">ชื่อ-สกุล</th>`;
+            expandedSessions.forEach(s => {
+                let shortDate = new Date(s.date + 'T00:00:00').toLocaleDateString('th-TH', { day: '2-digit', month: 'short' });
+                thHtml += `<th class="px-2 py-2 border-b border-l text-[11px]"><div class="flex flex-col items-center"><span>${shortDate}</span><span class="font-normal text-slate-400">คาบ ${s.period}</span></div></th>`;
+            });
+            thHtml += `<th class="px-3 py-2 border-b border-l text-blue-600">% มา</th></tr>`;
+            thead.innerHTML = thHtml;
+
+            if (targets.length === 0 || expandedSessions.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${expandedSessions.length + 3}" class="py-8 text-slate-400">ไม่พบข้อมูลการเช็คชื่อตามเงื่อนไขที่เลือก</td></tr>`;
+                return;
+            }
+
+            const rowsHtml = targets.slice().sort((a, b) => parseInt(a.No || 0, 10) - parseInt(b.No || 0, 10)).map(std => {
+                let trHtml = `<td class="px-3 py-2 border-b font-medium">${std.StudentID}</td><td class="px-3 py-2 border-b text-left whitespace-nowrap">${std.No ? std.No + '.' : ''} ${std.Name}</td>`;
+                let presentCount = 0;
+                let totalCount = 0;
+
+                expandedSessions.forEach(s => {
+                    let st = attLookup.get(String(std.StudentID) + '|' + s.date + '|' + s.period);
+                    let symbol = '-';
+                    if (st) {
+                        totalCount++;
+                        if (st === 'มาเรียน') { symbol = '✅'; presentCount++; }
+                        else if (st === 'ขาดเรียน') symbol = '<span class="text-red-600 font-bold">ข</span>';
+                        else if (st === 'ลา') symbol = 'ล';
+                        else if (st === 'ลาป่วย') symbol = 'ป';
+                        else if (st === 'มาสาย') { symbol = 'ส'; presentCount++; }
+                        else if (st === 'หนีเรียน') symbol = '<span class="bg-red-500 text-white px-1 rounded text-xs">น</span>';
+                        else if (st === 'กิจกรรม') { symbol = 'ก'; presentCount++; }
+                    }
+                    trHtml += `<td class="px-2 py-2 border-b border-l text-xs sm:text-sm">${symbol}</td>`;
+                });
+
+                let percent = totalCount > 0 ? ((presentCount / totalCount) * 100).toFixed(0) : 0;
+                let color = percent >= 80 ? 'text-green-600' : (percent >= 50 ? 'text-orange-500' : 'text-red-600');
+
+                trHtml += `<td class="px-3 py-2 border-b border-l font-bold ${color}">${percent}%</td>`;
+                return `<tr class="hover:bg-slate-50">${trHtml}</tr>`;
+            });
+            tbody.innerHTML = rowsHtml.join('');
+        }
+
+        function exportReportExcel() {
+            const table = document.getElementById('report-table-element');
+            if (!table || table.rows.length <= 1) {
+                showToast('ไม่มีข้อมูลสำหรับส่งออก Excel', true);
+                return;
+            }
+            const wb = XLSX.utils.table_to_book(table, { sheet: 'Attendance_Report' });
+            XLSX.writeFile(wb, 'Attendance_Report.xlsx');
+        }
+
+        function exportReportPDF() {
+            const tbody = document.getElementById('report-tbody');
+            if (!tbody || tbody.rows.length === 0 || tbody.innerText.includes('ไม่พบข้อมูล')) {
+                showToast('ไม่มีข้อมูลสำหรับพิมพ์รายงาน', true);
+                return;
+            }
+            window.print();
+        }
+
+        // ==================== Confirm Modal & Navigation & Utils ====================
+        function showConfirmModal(msg, onConfirm) {
+            document.getElementById('modal-confirm-msg').innerText = msg;
+            confirmCallback = onConfirm;
+            const btn = document.getElementById('modal-confirm-btn');
+            btn.onclick = function() {
+                const cb = confirmCallback;
+                closeConfirmModal();
+                if (typeof cb === 'function') cb();
+            };
+            document.getElementById('modal-confirm').classList.remove('hide');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('modal-confirm').classList.add('hide');
+            confirmCallback = null;
+        }
+
+        function nav(view) {
+            ['dashboard', 'attendance', 'students', 'subjects', 'report', 'history'].forEach(v => {
+                const viewEl = document.getElementById('view-' + v);
+                if (viewEl) viewEl.classList.add('hide');
+                const navBtn = document.getElementById('nav-' + v);
+                if (navBtn) navBtn.classList.remove('tab-active');
+                const bnav = document.getElementById('bnav-' + v);
+                if (bnav) bnav.classList.remove('bottom-nav-active');
+            });
+
+            const targetEl = document.getElementById('view-' + view);
+            if (targetEl) targetEl.classList.remove('hide');
+            const activeNavBtn = document.getElementById('nav-' + view);
+            if (activeNavBtn) activeNavBtn.classList.add('tab-active');
+            const activeBnav = document.getElementById('bnav-' + view);
+            if (activeBnav) activeBnav.classList.add('bottom-nav-active');
+
+            const titles = {
+                'dashboard': 'แดชบอร์ด',
+                'attendance': 'เช็คชื่อนักเรียน',
+                'students': 'จัดการนักเรียน',
+                'subjects': 'จัดการวิชา',
+                'report': 'รายงานการมาเรียน',
+                'history': 'ประวัติการเช็คชื่อ'
+            };
+            const titleEl = document.getElementById('page-title');
+            if (titleEl) titleEl.innerText = titles[view] || 'ระบบเช็คชื่อ';
+
+            if (view === 'dashboard') renderQuickCheckIn();
+            if (view === 'students') renderStudents();
+            if (view === 'subjects') renderSubjects();
+            if (view === 'history') renderAttendanceHistory();
+
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar && window.innerWidth < 768 && !sidebar.classList.contains('-translate-x-full')) {
+                toggleSidebar();
+            }
+            const mainContent = document.getElementById('main-content');
+            if (mainContent) mainContent.scrollTo(0, 0);
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (sidebar) sidebar.classList.toggle('-translate-x-full');
+            if (backdrop) backdrop.classList.toggle('hide');
+        }
+
+        function showLoading(show) {
+            const el = document.getElementById('connection-status');
+            if (!el) return;
+            if (show) {
+                el.innerHTML = `<span class="relative flex h-2.5 w-2.5"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-500"></span></span>กำลังประมวลผล...`;
+                el.className = 'flex items-center gap-1.5 text-xs md:text-sm font-medium px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200';
+            } else {
+                updateConnectionBadge();
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            if (!toast || !msgEl) return;
+            msgEl.innerText = msg;
+            toast.classList.remove('bg-slate-800', 'bg-red-600');
+            toast.classList.add(isError ? 'bg-red-600' : 'bg-slate-800');
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+
+        function handleGasError(err) {
+            if (loadingTimer) clearTimeout(loadingTimer);
+            isFetchingServer = false;
+            showLoading(false);
+            const msg = (err && err.message) ? err.message : String(err || 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+            console.error('GAS Error:', err);
+            const banner = document.getElementById('error-banner');
+            const bannerMsg = document.getElementById('error-banner-msg');
+            if (banner && bannerMsg) {
+                bannerMsg.innerText = msg;
+                banner.classList.remove('hide');
+            }
+            showToast(msg, true);
+        }
+    </script>
+</body>
+</html>
