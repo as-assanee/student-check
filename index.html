@@ -4,8 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="เช็คชื่อนักเรียน">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#2563EB">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563EB'/%3E%3Cstop offset='100%25' stop-color='%234F46E5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 33.5l9.5 9.5L46.5 22' fill='none' stroke='white' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563EB'/%3E%3Cstop offset='100%25' stop-color='%234F46E5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 33.5l9.5 9.5L46.5 22' fill='none' stroke='white' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <title>ระบบเช็คชื่อนักเรียน</title>
     <link rel="preconnect" href="https://script.google.com">
     <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -16,15 +20,19 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-tap-highlight-color: transparent; }
-        .tab-active { background-color: #EFF6FF; color: #1D4ED8; border-right: 4px solid #1D4ED8; font-weight: 600; }
-        .bottom-nav-active { color: #1D4ED8; font-weight: 600; }
-        .bottom-nav-active svg { stroke: #1D4ED8; transform: scale(1.1); }
+        .tab-active { background: linear-gradient(135deg, #EFF6FF 0%, #E0E7FF 100%); color: #1D4ED8 !important; font-weight: 600; box-shadow: 0 1px 2px rgba(37, 99, 235, 0.08); }
+        .bottom-nav-active { color: #1D4ED8 !important; font-weight: 600; }
+        .bottom-nav-active > span:first-child, .bottom-nav-active svg { color: #1D4ED8; stroke: #1D4ED8; }
+        .bottom-nav-active { background-color: #EFF6FF; border-radius: 12px; }
         .hide { display: none !important; }
+        .print-only { display: none; }
+        @keyframes viewFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        .view-fade { animation: viewFadeIn 0.16s ease-out; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f1f1; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        .modal-bg { background-color: rgba(15, 23, 42, 0.65); }
+        .modal-bg { background-color: rgba(15, 23, 42, 0.65); backdrop-filter: blur(2px); }
         .att-student-item { transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; content-visibility: auto; contain-intrinsic-size: 185px; }
         .att-card-present { background-color: #FFFFFF; border-color: #E2E8F0; }
         .att-card-absent { background-color: #FEF2F2; border-color: #FCA5A5; box-shadow: 0 1px 4px rgba(239, 68, 68, 0.12); }
@@ -40,6 +48,7 @@
             body, main, #main-content { height: auto !important; overflow: visible !important; background: white !important; padding: 0 !important; }
             #sidebar, header, nav, #mobile-bottom-nav, #report-filter-form, #report-summary-bar, #toast, #error-banner { display: none !important; }
             #view-report { display: block !important; }
+            .print-only { display: block !important; }
             .rep-sticky-col { position: static !important; box-shadow: none !important; }
             .overflow-x-auto { max-height: none !important; overflow: visible !important; }
             table { width: 100% !important; border-collapse: collapse !important; font-size: 11px !important; }
@@ -53,24 +62,26 @@
     <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-30 hide md:hidden transition-opacity"></div>
 
     <!-- Sidebar (Desktop & Slide-over Mobile) -->
-    <aside class="w-64 bg-white shadow-xl flex flex-col z-40 h-full flex-shrink-0 transition-transform duration-300 transform -translate-x-full md:translate-x-0 fixed md:relative" id="sidebar">
-        <div class="h-16 flex items-center justify-between px-6 border-b border-slate-100">
-            <h1 class="text-xl font-bold text-blue-600 flex items-center gap-2">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                ระบบเช็คชื่อ
+    <aside class="w-64 bg-white border-r border-slate-200/80 shadow-xl md:shadow-sm flex flex-col z-40 h-full flex-shrink-0 transition-transform duration-300 transform -translate-x-full md:translate-x-0 fixed md:relative" id="sidebar">
+        <div class="h-16 flex items-center justify-between px-5 border-b border-slate-100">
+            <h1 class="text-lg font-bold text-slate-800 flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm flex-shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M5 13l4 4L19 7"></path></svg>
+                </span>
+                <span>ระบบเช็คชื่อ</span>
             </h1>
-            <button type="button" onclick="toggleSidebar()" class="md:hidden text-slate-400 hover:text-slate-600 p-1">
+            <button type="button" onclick="toggleSidebar()" class="md:hidden text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
         </div>
-        <nav class="flex-1 py-4 overflow-y-auto">
+        <nav class="flex-1 py-4 px-3 overflow-y-auto">
             <ul class="space-y-1">
-                <li><button type="button" onclick="nav('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-6 py-3.5 text-left text-slate-600 hover:bg-slate-50 transition-colors tab-active"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>แดชบอร์ด</button></li>
-                <li><button type="button" onclick="nav('attendance')" id="nav-attendance" class="w-full flex items-center gap-3 px-6 py-3.5 text-left text-slate-600 hover:bg-slate-50 transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>เช็คชื่อนักเรียน</button></li>
-                <li><button type="button" onclick="nav('students')" id="nav-students" class="w-full flex items-center gap-3 px-6 py-3.5 text-left text-slate-600 hover:bg-slate-50 transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>จัดการนักเรียน</button></li>
-                <li><button type="button" onclick="nav('subjects')" id="nav-subjects" class="w-full flex items-center gap-3 px-6 py-3.5 text-left text-slate-600 hover:bg-slate-50 transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>จัดการวิชา</button></li>
-                <li><button type="button" onclick="nav('report')" id="nav-report" class="w-full flex items-center gap-3 px-6 py-3.5 text-left text-slate-600 hover:bg-slate-50 transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>รายงาน</button></li>
-                <li><button type="button" onclick="nav('history')" id="nav-history" class="w-full flex items-center gap-3 px-6 py-3.5 text-left text-slate-600 hover:bg-slate-50 transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>ประวัติการเช็คชื่อ</button></li>
+                <li><button type="button" onclick="nav('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm text-slate-600 hover:bg-slate-100/80 transition-all tab-active"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>แดชบอร์ด</button></li>
+                <li><button type="button" onclick="nav('attendance')" id="nav-attendance" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm text-slate-600 hover:bg-slate-100/80 transition-all"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>เช็คชื่อนักเรียน</button></li>
+                <li><button type="button" onclick="nav('students')" id="nav-students" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm text-slate-600 hover:bg-slate-100/80 transition-all"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>จัดการนักเรียน</button></li>
+                <li><button type="button" onclick="nav('subjects')" id="nav-subjects" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm text-slate-600 hover:bg-slate-100/80 transition-all"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>จัดการวิชา</button></li>
+                <li><button type="button" onclick="nav('report')" id="nav-report" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm text-slate-600 hover:bg-slate-100/80 transition-all"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>รายงาน</button></li>
+                <li><button type="button" onclick="nav('history')" id="nav-history" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm text-slate-600 hover:bg-slate-100/80 transition-all"><svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>ประวัติการเช็คชื่อ</button></li>
             </ul>
         </nav>
     </aside>
@@ -78,12 +89,12 @@
     <!-- Main Content -->
     <main class="flex-1 flex flex-col h-full overflow-hidden relative w-full pb-16 md:pb-0">
         <!-- Header -->
-        <header class="h-14 md:h-16 bg-white shadow-sm flex items-center justify-between px-4 lg:px-8 z-10 flex-shrink-0">
+        <header class="h-14 md:h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/70 flex items-center justify-between px-4 lg:px-8 z-10 flex-shrink-0">
             <div class="flex items-center">
-                <button type="button" onclick="toggleSidebar()" class="mr-3 md:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
+                <button type="button" onclick="toggleSidebar()" class="mr-3 md:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-xl">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
                 </button>
-                <h2 id="page-title" class="text-lg md:text-xl font-semibold text-slate-800 truncate">แดชบอร์ด</h2>
+                <h2 id="page-title" class="text-lg md:text-xl font-bold text-slate-800 truncate">แดชบอร์ด</h2>
             </div>
             <div class="flex items-center gap-2">
                 <div id="connection-status" class="flex items-center gap-1.5 text-xs md:text-sm font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
@@ -523,36 +534,45 @@
                                 <span>🚨 เฉพาะเสี่ยง มส. (&lt;80%)</span>
                             </label>
                         </div>
-                        <div class="col-span-2 sm:col-span-3"><label class="block text-xs sm:text-sm font-medium mb-1">ค้นหา (รหัส/ชื่อ)</label><input type="text" id="rep-search" placeholder="พิมพ์ชื่อหรือรหัสนักเรียน..." class="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-50 text-sm"></div>
+                        <div class="col-span-2 sm:col-span-3"><label class="block text-xs sm:text-sm font-medium mb-1">ค้นหา (รหัส/ชื่อ)</label><input type="text" id="rep-search" onkeydown="if(event.key==='Enter'){event.preventDefault();generateReport();}" placeholder="พิมพ์ชื่อหรือรหัสนักเรียน แล้วกด Enter..." class="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-50 text-sm"></div>
                         <div class="col-span-2 sm:col-span-3 flex flex-wrap justify-end gap-2">
-                            <button type="button" onclick="exportReportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-4 rounded-lg font-medium text-sm shadow-sm flex items-center gap-1.5">📊 โหลด Excel</button>
-                            <button type="button" onclick="exportReportPDF()" class="bg-rose-600 hover:bg-rose-700 text-white py-2.5 px-4 rounded-lg font-medium text-sm shadow-sm flex items-center gap-1.5">📄 พิมพ์ PDF</button>
-                            <button type="button" onclick="generateReport(event)" class="bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 px-6 rounded-lg font-medium text-sm shadow-sm">แสดงรายงาน</button>
+                            <button type="button" onclick="exportReportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-4 rounded-xl font-medium text-sm shadow-sm flex items-center gap-1.5">📊 โหลด Excel</button>
+                            <button type="button" onclick="exportReportPDF()" class="bg-rose-600 hover:bg-rose-700 text-white py-2.5 px-4 rounded-xl font-medium text-sm shadow-sm flex items-center gap-1.5">📄 พิมพ์ PDF</button>
+                            <button type="button" onclick="generateReport(event)" class="bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 px-6 rounded-xl font-medium text-sm shadow-sm">แสดงรายงาน</button>
                         </div>
+                    </div>
+                </div>
+
+                <!-- หัวกระดาษราชการ (แสดงอัตโนมัติเฉพาะตอนสั่งพิมพ์ PDF) -->
+                <div id="report-print-header" class="print-only pb-3 mb-3 border-b-2 border-slate-800">
+                    <div class="text-center">
+                        <h2 class="text-lg font-bold text-slate-900">รายงานสรุปเวลาเรียนและการเข้าเรียนของนักเรียน</h2>
+                        <p id="report-print-meta" class="text-xs text-slate-700 mt-1"></p>
+                        <p id="report-print-stats" class="text-xs text-slate-600 mt-0.5"></p>
                     </div>
                 </div>
 
                 <!-- แถบสรุปภาพรวมรายงาน -->
                 <div id="report-summary-bar" class="hide grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+                    <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
                         <div class="text-[11px] text-slate-500">นักเรียนในรายงาน</div>
                         <div id="rep-sum-students" class="text-lg font-bold text-slate-800">0 คน</div>
                     </div>
-                    <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+                    <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
                         <div class="text-[11px] text-slate-500">จำนวนคาบรวม</div>
                         <div id="rep-sum-periods" class="text-lg font-bold text-indigo-700">0 คาบ</div>
                     </div>
-                    <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+                    <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
                         <div class="text-[11px] text-slate-500">% มาเรียนเฉลี่ย</div>
                         <div id="rep-sum-avg" class="text-lg font-bold text-green-600">0%</div>
                     </div>
-                    <div class="bg-white rounded-xl p-3 border border-rose-200 shadow-sm bg-rose-50/40">
+                    <div class="bg-white rounded-2xl p-3.5 border border-rose-200 shadow-sm bg-rose-50/40">
                         <div class="text-[11px] text-rose-600 font-medium">เสี่ยง มส. (&lt;80%)</div>
                         <div id="rep-sum-risk" class="text-lg font-bold text-rose-600">0 คน</div>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden relative">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden relative">
                     <div class="p-3 bg-slate-50 border-b flex flex-wrap justify-between items-center gap-2 text-xs">
                         <span class="font-semibold text-slate-700">สัญลักษณ์: </span>
                         <div class="flex flex-wrap gap-2.5">
@@ -632,24 +652,24 @@
         </div>
 
         <!-- Mobile Bottom Navigation -->
-        <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-white border-t border-slate-200 flex items-center justify-around px-1 z-30 shadow-lg">
-            <button type="button" onclick="nav('dashboard')" id="bnav-dashboard" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 bottom-nav-active py-1">
+        <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-white/95 backdrop-blur-md border-t border-slate-200/80 flex items-center justify-around px-1.5 py-1.5 gap-1 z-30 shadow-lg">
+            <button type="button" onclick="nav('dashboard')" id="bnav-dashboard" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 bottom-nav-active py-1.5 transition-all">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
                 <span class="text-[10px]">หน้าแรก</span>
             </button>
-            <button type="button" onclick="nav('attendance')" id="bnav-attendance" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 py-1">
+            <button type="button" onclick="nav('attendance')" id="bnav-attendance" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 py-1.5 transition-all">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
                 <span class="text-[10px]">เช็คชื่อ</span>
             </button>
-            <button type="button" onclick="nav('students')" id="bnav-students" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 py-1">
+            <button type="button" onclick="nav('students')" id="bnav-students" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 py-1.5 transition-all">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
                 <span class="text-[10px]">นักเรียน</span>
             </button>
-            <button type="button" onclick="nav('subjects')" id="bnav-subjects" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 py-1">
+            <button type="button" onclick="nav('subjects')" id="bnav-subjects" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 py-1.5 transition-all">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
                 <span class="text-[10px]">วิชา</span>
             </button>
-            <button type="button" onclick="nav('report')" id="bnav-report" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 py-1">
+            <button type="button" onclick="nav('report')" id="bnav-report" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 py-1.5 transition-all">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                 <span class="text-[10px]">รายงาน</span>
             </button>
@@ -906,7 +926,7 @@
             updateConnectionBadge();
         }
 
-        // ตัวกลางเชื่อมต่อหลังบ้าน (ใช้ google.script.run เมื่ออยู่บน GAS และใช้ fetch POST เมื่ออยู่บน GitHub Pages)
+        // ตัวกลางเชื่อมต่อหลังบ้าน (ใช้ google.script.run เมื่ออยู่บน GAS และใช้ fetch POST + Retry เมื่ออยู่บน GitHub Pages)
         function runGasServer() {
             if (isNativeGasEnvironment) {
                 return google.script.run;
@@ -916,17 +936,25 @@
             let successHandler = null;
             let failureHandler = null;
 
-            const invokeRemote = (action, args) => {
+            const invokeRemote = (action, args, attempt) => {
+                const tryCount = attempt || 0;
+                const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+                const timeoutId = controller ? setTimeout(() => controller.abort(), 25000) : null;
+
                 fetch(apiUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({ action: action, args: args }),
                     redirect: 'follow',
-                    cache: 'no-store'
+                    cache: 'no-store',
+                    signal: controller ? controller.signal : undefined
                 })
                 .then(response => {
+                    if (timeoutId) clearTimeout(timeoutId);
                     if (!response.ok) {
-                        throw new Error('เซิร์ฟเวอร์ตอบกลับผิดพลาด (HTTP ' + response.status + ')');
+                        const httpErr = new Error('เซิร์ฟเวอร์ตอบกลับผิดพลาด (HTTP ' + response.status + ')');
+                        httpErr.retryable = response.status >= 500;
+                        throw httpErr;
                     }
                     return response.text();
                 })
@@ -946,10 +974,21 @@
                     }
                 })
                 .catch(err => {
+                    if (timeoutId) clearTimeout(timeoutId);
+                    const isTimeout = err && err.name === 'AbortError';
+                    const isNetworkErr = err && (err.name === 'TypeError' || err.retryable === true || isTimeout);
+                    // หากเน็ตห้องเรียนสะดุดชั่วคราว ให้ลองส่งซ้ำอัตโนมัติ 1 ครั้ง
+                    if (isNetworkErr && tryCount < 1) {
+                        setTimeout(() => invokeRemote(action, args, tryCount + 1), 800);
+                        return;
+                    }
+                    const finalErr = isTimeout
+                        ? new Error('การเชื่อมต่อหมดเวลา (อินเทอร์เน็ตช้าหรือเซิร์ฟเวอร์ตอบกลับช้า) กรุณาลองใหม่อีกครั้ง')
+                        : err;
                     if (typeof failureHandler === 'function') {
-                        failureHandler(err);
+                        failureHandler(finalErr);
                     } else {
-                        handleGasError(err);
+                        handleGasError(finalErr);
                     }
                 });
             };
@@ -1095,72 +1134,45 @@
                 }
             }
 
-            // 2. แยกโหลดข้อมูลหลัก (Core) และประวัติการเช็คชื่อ (Attendance) ขนานกัน
+            // 2. ดึงข้อมูลทั้งหมดในคำสั่งเดียว (1 รอบแทน 2 รอบ เพื่อลดเวลารอเชื่อมต่อ Google Apps Script ลงครึ่งหนึ่ง)
             isFetchingServer = true;
             updateConnectionBadge();
             const startCoreVer = coreMutationVersion;
             const startAttVer = attMutationVersion;
 
-            let coreDone = false;
-            let attDone = false;
-            const checkAllDone = () => {
-                if (coreDone && attDone) {
-                    isFetchingServer = false;
-                    updateConnectionBadge();
-                    saveClientCache();
-                    if (forceRefresh) showToast('ดึงข้อมูลสดจาก Google Sheets เรียบร้อยแล้ว!');
-                }
-            };
-
-            runGasServer()
-                .withSuccessHandler(res => {
-                    coreDone = true;
-                    let parsed = typeof res === 'string' ? JSON.parse(res) : res;
-                    if (parsed && parsed.status === 'error') {
-                        handleGasError(new Error(parsed.message));
-                        return;
-                    }
-                    if (coreMutationVersion === startCoreVer) {
-                        appData.students = parsed.students || [];
-                        appData.subjects = parsed.subjects || [];
-                        appData.subjectStudents = parsed.subjectStudents || [];
-                        renderAll();
-                    }
-                    checkAllDone();
-                })
-                .withFailureHandler(err => {
-                    coreDone = true;
-                    handleGasError(err);
-                })
-                .getCoreData(forceRefresh === true);
-
             attendanceLoadPromise = new Promise(resolve => {
                 runGasServer()
                     .withSuccessHandler(res => {
-                        attDone = true;
+                        isFetchingServer = false;
                         let parsed = typeof res === 'string' ? JSON.parse(res) : res;
                         if (parsed && parsed.status === 'error') {
+                            updateConnectionBadge();
                             handleGasError(new Error(parsed.message));
                             resolve();
                             return;
                         }
+                        if (coreMutationVersion === startCoreVer) {
+                            appData.students = parsed.students || [];
+                            appData.subjects = parsed.subjects || [];
+                            appData.subjectStudents = parsed.subjectStudents || [];
+                        }
                         if (attMutationVersion === startAttVer) {
                             appData.attendance = parsed.attendance || [];
                             isFullAttendanceLoaded = true;
-                            updateDashboard();
-                            if (!document.getElementById('view-history').classList.contains('hide')) {
-                                renderAttendanceHistory();
-                            }
                         }
-                        checkAllDone();
+                        renderAll();
+                        updateConnectionBadge();
+                        saveClientCache();
+                        if (forceRefresh) showToast('ดึงข้อมูลสดจาก Google Sheets เรียบร้อยแล้ว!');
                         resolve();
                     })
                     .withFailureHandler(err => {
-                        attDone = true;
+                        isFetchingServer = false;
+                        updateConnectionBadge();
                         handleGasError(err);
                         resolve();
                     })
-                    .getAttendanceData(forceRefresh === true);
+                    .getAppData(forceRefresh === true);
             });
 
             if (!hadCache && !forceRefresh) {
@@ -1412,7 +1424,7 @@
             }).join('');
         }
 
-        function copyTodayExceptionsForLine() {
+        async function copyTodayExceptionsForLine() {
             const today = getTodayStr();
             const todayRecords = (appData.attendance || []).filter(a => String(a.Date) === today);
             if (todayRecords.length === 0) {
@@ -1470,7 +1482,7 @@
             if (ta) ta.value = text;
             document.getElementById('modal-line-summary').classList.remove('hide');
 
-            const copied = copyTextToClipboard(text);
+            const copied = await copyTextSmart(text);
             if (statusEl) {
                 statusEl.innerText = copied
                     ? '✅ คัดลอกสรุปประจำวันลงคลิปบอร์ดแล้ว! นำไปกดวาง (Paste) ในแอป LINE ได้เลย'
@@ -2069,8 +2081,10 @@
         function deleteStudentConfirm(sid, name) {
             showConfirmModal(`ต้องการลบข้อมูลนักเรียน "${name}" (${sid}) ใช่หรือไม่?`, () => {
                 const prevStudents = appData.students.slice();
+                const prevSubStd = appData.subjectStudents.slice();
                 coreMutationVersion++;
                 appData.students = appData.students.filter(s => String(s.StudentID) !== String(sid));
+                appData.subjectStudents = appData.subjectStudents.filter(m => String(m.StudentID) !== String(sid));
                 renderStudents();
                 updateDashboard();
 
@@ -2089,6 +2103,7 @@
                         .withFailureHandler(err => {
                             pendingSyncCount = Math.max(0, pendingSyncCount - 1);
                             appData.students = prevStudents;
+                            appData.subjectStudents = prevSubStd;
                             saveClientCache();
                             renderStudents();
                             updateDashboard();
@@ -2262,7 +2277,7 @@
                         return;
                     }
 
-                    const newStudents = rows.map(r => ({
+                    const parsedStudents = rows.map(r => ({
                         No: String(r.No || r['เลขที่'] || '').trim(),
                         StudentID: String(r.StudentID || r['รหัสนักเรียน'] || r['รหัส'] || '').trim(),
                         Name: String(r.Name || r['ชื่อ-สกุล'] || r['ชื่อ-นามสกุล'] || r['ชื่อ'] || '').trim(),
@@ -2272,11 +2287,30 @@
                         ImageURL: String(r.ImageURL || r.ImageID || r['รูปภาพ'] || r['ลิงก์รูป'] || '').trim()
                     })).filter(s => s.StudentID || s.Name);
 
-                    if (newStudents.length === 0) {
+                    if (parsedStudents.length === 0) {
                         showToast('รูปแบบคอลัมน์ในไฟล์ Excel ไม่ถูกต้อง', true);
                         return;
                     }
 
+                    // ตรวจรหัสนักเรียนซ้ำก่อนนำเข้า ป้องกันการเพิ่มเบิ้ลหากอัปโหลดไฟล์เดิมซ้ำ
+                    const existingIdSet = new Set((appData.students || []).map(s => String(s.StudentID || '').trim()).filter(Boolean));
+                    const newStudents = [];
+                    let skippedDupCount = 0;
+                    parsedStudents.forEach(s => {
+                        if (s.StudentID && existingIdSet.has(s.StudentID)) {
+                            skippedDupCount++;
+                            return;
+                        }
+                        if (s.StudentID) existingIdSet.add(s.StudentID);
+                        newStudents.push(s);
+                    });
+
+                    if (newStudents.length === 0) {
+                        showToast(`รหัสนักเรียนในไฟล์นี้มีอยู่ในระบบครบแล้วทั้งหมด (ข้ามซ้ำ ${skippedDupCount} คน)`, true);
+                        return;
+                    }
+
+                    const dupNote = skippedDupCount > 0 ? ` (ข้ามรหัสซ้ำ ${skippedDupCount} คน)` : '';
                     const prevStudents = appData.students.slice();
                     coreMutationVersion++;
                     appData.students = appData.students.concat(newStudents);
@@ -2287,12 +2321,12 @@
                         saveClientCache();
                         pendingSyncCount++;
                         updateConnectionBadge();
-                        showToast(`นำเข้านักเรียน ${newStudents.length} คนแล้ว (กำลังซิงก์...)`);
+                        showToast(`นำเข้านักเรียนใหม่ ${newStudents.length} คน${dupNote} (กำลังซิงก์...)`);
                         runGasServer()
                             .withSuccessHandler(() => {
                                 pendingSyncCount = Math.max(0, pendingSyncCount - 1);
                                 updateConnectionBadge();
-                                if (pendingSyncCount === 0) showToast(`บันทึกนักเรียนจาก Excel ${newStudents.length} คนลงชีตเรียบร้อยแล้ว!`);
+                                if (pendingSyncCount === 0) showToast(`บันทึกนักเรียนจาก Excel ${newStudents.length} คน${dupNote} ลงชีตเรียบร้อยแล้ว!`);
                             })
                             .withFailureHandler(err => {
                                 pendingSyncCount = Math.max(0, pendingSyncCount - 1);
@@ -3391,10 +3425,10 @@
                                <span class="text-[10px]">ไม่มีรูป</span>
                            </div>`;
 
-                    const buttonsHtml = statusOptions.map(opt => `
-                        <label class="cursor-pointer select-none">
+                    const buttonsHtml = statusOptions.map((opt, optIdx) => `
+                        <label class="cursor-pointer select-none ${optIdx < 3 ? 'col-span-4 sm:col-span-1' : 'col-span-3 sm:col-span-1'}">
                             <input type="radio" name="st_${std.StudentID}" value="${opt.val}" ${st === opt.val ? 'checked' : ''} onchange="onAttendanceStatusChange(this)" class="peer hidden">
-                            <div class="py-2.5 sm:py-2 px-1.5 min-h-[40px] flex items-center justify-center text-center rounded-xl border border-slate-200 bg-white/90 text-slate-600 text-xs sm:text-sm font-medium transition-all ${opt.activeClass} peer-checked:shadow-sm active:scale-95">
+                            <div class="${optIdx < 3 ? 'py-2.5 sm:py-2 text-sm font-semibold' : 'py-2 text-xs sm:text-sm font-medium'} px-1.5 min-h-[42px] sm:min-h-[40px] flex items-center justify-center text-center rounded-xl border border-slate-200 bg-white/90 text-slate-600 transition-all ${opt.activeClass} peer-checked:shadow-sm active:scale-95">
                                 ${opt.label}
                             </div>
                         </label>
@@ -3416,7 +3450,7 @@
                                     <div class="text-sm sm:text-base font-bold text-slate-800 truncate">${std.Name}</div>
                                 </div>
                             </div>
-                            <div class="grid grid-cols-4 sm:grid-cols-7 gap-2 sm:gap-1.5 pt-2 border-t border-slate-200/70">
+                            <div class="grid grid-cols-12 sm:grid-cols-7 gap-2 sm:gap-1.5 pt-2.5 border-t border-slate-200/70">
                                 ${buttonsHtml}
                             </div>
                         </div>`;
@@ -3593,11 +3627,13 @@
             try {
                 const ta = document.createElement('textarea');
                 ta.value = text;
+                ta.setAttribute('readonly', '');
                 ta.style.position = 'fixed';
                 ta.style.opacity = '0';
                 document.body.appendChild(ta);
                 ta.focus();
                 ta.select();
+                ta.setSelectionRange(0, text.length);
                 const ok = document.execCommand('copy');
                 document.body.removeChild(ta);
                 return ok;
@@ -3606,7 +3642,20 @@
             }
         }
 
-        function openLineSummaryModal() {
+        // คัดลอกข้อความสมัยใหม่ด้วย navigator.clipboard (รองรับ iPhone / Safari รุ่นใหม่ 100% พร้อมตัวสำรองเดิม)
+        async function copyTextSmart(text) {
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                }
+            } catch (e) {
+                // fallback ด้านล่าง
+            }
+            return copyTextToClipboard(text);
+        }
+
+        async function openLineSummaryModal() {
             const text = buildLineSummaryText();
             if (!text) {
                 showToast('กรุณาดึงรายชื่อนักเรียนก่อนคัดลอกสรุปยอด', true);
@@ -3617,7 +3666,7 @@
             if (ta) ta.value = text;
             document.getElementById('modal-line-summary').classList.remove('hide');
 
-            const copied = copyTextToClipboard(text);
+            const copied = await copyTextSmart(text);
             if (statusEl) {
                 statusEl.innerText = copied
                     ? '✅ คัดลอกข้อความลงคลิปบอร์ดแล้ว! นำไปกดวาง (Paste) ในแอป LINE ได้เลย'
@@ -3626,11 +3675,11 @@
             if (copied) showToast('คัดลอกสรุปยอดส่ง LINE เรียบร้อยแล้ว!');
         }
 
-        function copyTextFromLineModal() {
+        async function copyTextFromLineModal() {
             const ta = document.getElementById('line-summary-text');
             if (!ta) return;
             ta.select();
-            const copied = copyTextToClipboard(ta.value);
+            const copied = await copyTextSmart(ta.value);
             if (copied) {
                 const statusEl = document.getElementById('line-copy-status');
                 if (statusEl) statusEl.innerText = '✅ คัดลอกข้อความเรียบร้อยแล้ว! นำไปกดวาง (Paste) ในแอป LINE ได้เลย';
@@ -3694,7 +3743,7 @@
             renderAttendanceHistory();
         }
 
-        function copyHistorySessionForLine(date, subjectId, period) {
+        async function copyHistorySessionForLine(date, subjectId, period) {
             const sessionRecords = (appData.attendance || []).filter(a =>
                 String(a.Date) === String(date) &&
                 String(a.SubjectID) === String(subjectId) &&
@@ -3780,7 +3829,7 @@
             if (ta) ta.value = text;
             document.getElementById('modal-line-summary').classList.remove('hide');
 
-            const copied = copyTextToClipboard(text);
+            const copied = await copyTextSmart(text);
             if (statusEl) {
                 statusEl.innerText = copied
                     ? '✅ คัดลอกข้อความลงคลิปบอร์ดแล้ว! นำไปกดวาง (Paste) ในแอป LINE ได้เลย'
@@ -4150,6 +4199,18 @@
                 setTxt('rep-sum-periods', `${expandedSessions.length} คาบ`);
                 setTxt('rep-sum-avg', `${avgPct}%`);
                 setTxt('rep-sum-risk', `${riskCount} คน`);
+
+                // เตรียมหัวกระดาษราชการสำหรับพิมพ์ PDF อัตโนมัติ
+                const subObj = (appData.subjects || []).find(s => String(s.SubjectID) === String(subId));
+                const subLabel = subId ? `${subId} ${subObj ? subObj.SubjectName : ''}` : 'ทุกรายวิชา';
+                const classLabel = (grade && room) ? `${grade}/${room}` : (grade ? `${grade} ทุกห้อง` : 'ทุกชั้น/ทุกห้อง');
+                const fmtTh = d => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+                const rangeLabel = (start || end)
+                    ? `${start ? fmtTh(start) : 'เริ่มต้น'} ถึง ${end ? fmtTh(end) : 'ปัจจุบัน'}`
+                    : 'ทุกช่วงเวลา';
+                const printedAt = new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
+                setTxt('report-print-meta', `รายวิชา: ${subLabel}  |  ชั้น/ห้อง: ${classLabel}  |  ช่วงวันที่: ${rangeLabel}`);
+                setTxt('report-print-stats', `นักเรียน ${builtRows.length} คน  •  จำนวนคาบรวม ${expandedSessions.length} คาบ  •  มาเรียนเฉลี่ย ${avgPct}%  •  เสี่ยง มส. (<80%) ${riskCount} คน  •  พิมพ์เมื่อ ${printedAt}`);
             }
 
             if (builtRows.length === 0) {
@@ -4184,10 +4245,11 @@
         }
 
         // ==================== Confirm Modal & Navigation & Utils ====================
-        function showConfirmModal(msg, onConfirm) {
+        function showConfirmModal(msg, onConfirm, confirmLabel) {
             document.getElementById('modal-confirm-msg').innerText = msg;
             confirmCallback = onConfirm;
             const btn = document.getElementById('modal-confirm-btn');
+            btn.innerText = confirmLabel || 'ยืนยันลบ';
             btn.onclick = function() {
                 const cb = confirmCallback;
                 closeConfirmModal();
@@ -4201,11 +4263,44 @@
             confirmCallback = null;
         }
 
-        function nav(view) {
+        // เตือนก่อนปิดแท็บหากยังไม่ได้กดบันทึกเช็คชื่อหรือกำลังซิงก์ข้อมูลอยู่
+        window.addEventListener('beforeunload', function(e) {
+            if (hasUnsavedAttendance || pendingSyncCount > 0) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        // รองรับกดปุ่ม Esc เพื่อปิดหน้าต่างเด้ง (Modal) ทุกชนิดบนคอมพิวเตอร์
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeImagePreview();
+                closeLineSummaryModal();
+                closeConfirmModal();
+                closeAssignModal();
+            }
+        });
+
+        function nav(view, forceSwitch) {
+            if (activeView === 'attendance' && view !== 'attendance' && hasUnsavedAttendance && !forceSwitch) {
+                showConfirmModal(
+                    'คุณมีการเปลี่ยนสถานะเช็คชื่อที่ยังไม่ได้กดบันทึก ต้องการออกจากหน้านี้โดยไม่บันทึกใช่หรือไม่?',
+                    () => {
+                        setAttendanceUnsaved(false);
+                        nav(view, true);
+                    },
+                    'ออกโดยไม่บันทึก'
+                );
+                return;
+            }
+
             activeView = view;
             ['dashboard', 'attendance', 'students', 'subjects', 'report', 'history'].forEach(v => {
                 const viewEl = document.getElementById('view-' + v);
-                if (viewEl) viewEl.classList.add('hide');
+                if (viewEl) {
+                    viewEl.classList.add('hide');
+                    viewEl.classList.remove('view-fade');
+                }
                 const navBtn = document.getElementById('nav-' + v);
                 if (navBtn) navBtn.classList.remove('tab-active');
                 const bnav = document.getElementById('bnav-' + v);
@@ -4213,7 +4308,11 @@
             });
 
             const targetEl = document.getElementById('view-' + view);
-            if (targetEl) targetEl.classList.remove('hide');
+            if (targetEl) {
+                targetEl.classList.remove('hide');
+                void targetEl.offsetWidth;
+                targetEl.classList.add('view-fade');
+            }
             const activeNavBtn = document.getElementById('nav-' + view);
             if (activeNavBtn) activeNavBtn.classList.add('tab-active');
             const activeBnav = document.getElementById('bnav-' + view);
