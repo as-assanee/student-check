@@ -56,13 +56,13 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 h-screen overflow-hidden flex flex-col md:flex-row">
+<body class="bg-white text-slate-800 h-screen overflow-hidden flex flex-col md:flex-row">
 
-    <!-- Mobile Sidebar Overlay -->
-    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-30 hide md:hidden transition-opacity"></div>
+    <!-- Mobile Sidebar Overlay (ใช้สีขาวโปร่งแสงล้วน เพื่อกัน Safari บน iPhone ดูดสีดำไปค้างที่แถบบน-ล่าง) -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-white/75 z-30 hide md:hidden transition-opacity"></div>
 
     <!-- Sidebar (Desktop & Slide-over Mobile) -->
-    <aside class="w-64 bg-white border-r border-slate-200/80 shadow-xl md:shadow-sm flex flex-col z-40 h-full flex-shrink-0 transition-transform duration-300 transform -translate-x-full md:translate-x-0 fixed md:relative" id="sidebar">
+    <aside class="w-64 bg-white border-r border-slate-200 shadow-2xl md:shadow-sm flex flex-col z-40 h-full flex-shrink-0 transition-transform duration-300 transform -translate-x-full md:translate-x-0 fixed md:relative" id="sidebar">
         <div class="h-16 flex items-center justify-between px-5 border-b border-slate-100">
             <h1 class="text-lg font-bold text-slate-800 flex items-center gap-2.5">
                 <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm flex-shrink-0">
@@ -116,7 +116,7 @@
         </div>
 
         <!-- Dynamic Content Area -->
-        <div class="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-8" id="main-content">
+        <div class="flex-1 overflow-y-auto bg-slate-50 p-3 sm:p-4 lg:p-8" id="main-content">
 
             <!-- ==================== 1. Dashboard View ==================== -->
             <div id="view-dashboard" class="space-y-4 md:space-y-5">
