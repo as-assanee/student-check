@@ -141,6 +141,14 @@
                             </div>
                         </div>
 
+                        <!-- ปุ่มใหญ่เช็คชื่อด่วนทันที (แสดงเฉพาะเมื่อมีห้องเรียนตรงคาบปัจจุบัน และซ่อนอัตโนมัติเมื่อไม่มี) -->
+                        <div id="hero-quick-btn-wrap" class="hide">
+                            <button type="button" id="hero-quick-btn" onclick="triggerHeroQuickCheckIn()" class="w-full py-3.5 px-5 rounded-2xl bg-white hover:bg-blue-50 text-blue-700 font-bold text-base sm:text-lg shadow-lg hover:shadow-xl transition-all active:scale-[0.98] flex items-center justify-center gap-2.5 border-2 border-white/90">
+                                <span id="hero-quick-btn-icon" class="text-xl">⚡</span>
+                                <span id="hero-quick-btn-text" class="truncate">เช็คด่วน</span>
+                            </button>
+                        </div>
+
                         <!-- แถบความคืบหน้าการเช็คชื่อวันนี้ -->
                         <div class="bg-white/10 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center gap-3">
                             <span id="dash-today-date-label" class="text-xs font-medium text-blue-100">วันนี้</span>
@@ -529,10 +537,16 @@
                             <button type="button" onclick="setReportDatePreset('week')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 hover:text-blue-700 text-slate-700 text-xs font-medium transition-colors">สัปดาห์นี้</button>
                             <button type="button" onclick="setReportDatePreset('month')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 hover:text-blue-700 text-slate-700 text-xs font-medium transition-colors">เดือนนี้</button>
                             <button type="button" onclick="setReportDatePreset('all')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 hover:text-blue-700 text-slate-700 text-xs font-medium transition-colors">ทั้งหมด</button>
-                            <label class="ml-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold cursor-pointer select-none">
-                                <input type="checkbox" id="rep-only-risk" onchange="generateReport()" class="w-3.5 h-3.5 accent-rose-600">
-                                <span>🚨 เฉพาะเสี่ยง มส. (&lt;80%)</span>
-                            </label>
+                            <div class="ml-auto flex flex-wrap items-center gap-1.5">
+                                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold cursor-pointer select-none">
+                                    <input type="checkbox" id="rep-only-behavior" onchange="generateReport()" class="w-3.5 h-3.5 accent-amber-600">
+                                    <span>⚠️ เฉพาะผู้ถูกหักคะแนน</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold cursor-pointer select-none">
+                                    <input type="checkbox" id="rep-only-risk" onchange="generateReport()" class="w-3.5 h-3.5 accent-rose-600">
+                                    <span>🚨 เฉพาะเสี่ยง มส. (&lt;80%)</span>
+                                </label>
+                            </div>
                         </div>
                         <div class="col-span-2 sm:col-span-3"><label class="block text-xs sm:text-sm font-medium mb-1">ค้นหา (รหัส/ชื่อ)</label><input type="text" id="rep-search" onkeydown="if(event.key==='Enter'){event.preventDefault();generateReport();}" placeholder="พิมพ์ชื่อหรือรหัสนักเรียน แล้วกด Enter..." class="w-full border border-slate-300 p-2.5 rounded-lg bg-slate-50 text-sm"></div>
                         <div class="col-span-2 sm:col-span-3 flex flex-wrap justify-end gap-2">
@@ -748,6 +762,23 @@
         </div>
     </div>
 
+    <!-- Modal: Behavior Deduction History Detail -->
+    <div id="modal-behavior-detail" onclick="closeBehaviorDetailModal()" class="fixed inset-0 modal-bg z-50 hide flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" onclick="event.stopPropagation()">
+            <div class="p-4 bg-gradient-to-r from-amber-500 to-rose-500 text-white flex justify-between items-center">
+                <h3 id="behavior-detail-title" class="font-bold text-base truncate">⚖️ ประวัติคะแนนความประพฤติ</h3>
+                <button type="button" onclick="closeBehaviorDetailModal()" class="text-white/80 hover:text-white font-bold px-2">✕</button>
+            </div>
+            <div class="p-4 space-y-3">
+                <div id="behavior-detail-summary" class="text-xs font-semibold px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200"></div>
+                <div id="behavior-detail-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100 space-y-1"></div>
+                <div class="flex justify-end pt-1">
+                    <button type="button" onclick="closeBehaviorDetailModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-sm font-medium">ปิด</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: LINE Summary Copy -->
     <div id="modal-line-summary" onclick="closeLineSummaryModal()" class="fixed inset-0 modal-bg z-50 hide flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden" onclick="event.stopPropagation()">
@@ -786,7 +817,7 @@
     <script>
         // ==================== State & Configuration ====================
         // ลิงก์เว็บแอปหลังบ้าน Google Apps Script (สำหรับเชื่อมต่อเมื่อวางไฟล์นี้บน GitHub Pages)
-        const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxC38pJk1HukEpIEVNNmcbDkGxhz6UIFEJdCNKcNcCuFrRG0iWWM4162bmJWbuwmkNh/exec';
+        const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyVDtjkNr2GYQgLHI3pA-YI2L079nygmifhraIf0GjKdCS-2OdrhiqNpijGXMfcku9z/exec';
         let appData = { students: [], subjects: [], subjectStudents: [], attendance: [] };
         let isNativeGasEnvironment = false;
         let isGasEnvironment = false;
@@ -1721,6 +1752,18 @@
                 </button>`;
         }
 
+        let heroQuickTarget = null;
+
+        function triggerHeroQuickCheckIn() {
+            if (!heroQuickTarget) return;
+            quickCheckIn(
+                heroQuickTarget.subjectId,
+                heroQuickTarget.grade,
+                heroQuickTarget.room,
+                heroQuickTarget.period
+            );
+        }
+
         function renderQuickCheckIn() {
             const subEl = document.getElementById('current-period-subtitle');
             const badgeEl = document.getElementById('current-period-badge');
@@ -1759,9 +1802,49 @@
                 ? allGroups.filter(g => g.periodNums.includes(period.num) && (!g.dayOfWeek || g.dayOfWeek === todayDayName))
                 : [];
 
+            const heroWrap = document.getElementById('hero-quick-btn-wrap');
+            const heroBtn = document.getElementById('hero-quick-btn');
+            const heroIcon = document.getElementById('hero-quick-btn-icon');
+            const heroText = document.getElementById('hero-quick-btn-text');
+
             if (currentGroups.length > 0) {
                 curCardsEl.innerHTML = currentGroups.map(g => renderQuickCardHtml(g, todayCheckedMap, true)).join('');
+
+                // เลือกห้องแรกที่ยังไม่เช็คในคาบนี้ (หากเช็คครบแล้วให้เลือกห้องแรกเพื่อกดเข้าไปแก้ไขได้ทันที)
+                const isGroupChecked = (grp) => {
+                    const checkedSids = todayCheckedMap.get(`${grp.subjectId}|${grp.period}`);
+                    if (!checkedSids) return false;
+                    for (const sid of grp.studentIds) {
+                        if (checkedSids.has(sid)) return true;
+                    }
+                    return false;
+                };
+                const targetGrp = currentGroups.find(g => !isGroupChecked(g)) || currentGroups[0];
+                const alreadyChecked = isGroupChecked(targetGrp);
+                heroQuickTarget = {
+                    subjectId: targetGrp.subjectId,
+                    grade: targetGrp.grade,
+                    room: targetGrp.room,
+                    period: targetGrp.period
+                };
+
+                if (heroWrap && heroBtn && heroText) {
+                    heroWrap.classList.remove('hide');
+                    const roomTitle = `${targetGrp.grade}/${targetGrp.room}`;
+                    const subShort = targetGrp.subjectName || targetGrp.subjectId;
+                    if (alreadyChecked) {
+                        if (heroIcon) heroIcon.innerText = '✅';
+                        heroText.innerText = `เช็คด่วน • ${roomTitle} (${subShort}) — เช็คแล้ว (แตะแก้ไข)`;
+                        heroBtn.className = 'w-full py-3.5 px-5 rounded-2xl bg-emerald-50 hover:bg-white text-emerald-700 font-bold text-sm sm:text-base shadow-lg hover:shadow-xl transition-all active:scale-[0.98] flex items-center justify-center gap-2 border-2 border-emerald-200';
+                    } else {
+                        if (heroIcon) heroIcon.innerText = '⚡';
+                        heroText.innerText = `เช็คด่วน • ${roomTitle} (${subShort})`;
+                        heroBtn.className = 'w-full py-3.5 px-5 rounded-2xl bg-white hover:bg-amber-50 text-blue-700 font-bold text-base sm:text-lg shadow-lg hover:shadow-xl transition-all active:scale-[0.98] flex items-center justify-center gap-2.5 border-2 border-white/90';
+                    }
+                }
             } else {
+                heroQuickTarget = null;
+                if (heroWrap) heroWrap.classList.add('hide');
                 const emptyText = period
                     ? `ยังไม่มีห้องเรียนที่ตั้งค่าตรงกับ วัน${todayDayName} ${period.label} (${period.timeText}) — เลือกจากตารางสอนวันนี้ด้านล่าง หรือกดปุ่ม "ดูทุกห้อง" ได้ทันที`
                     : `ขณะนี้อยู่นอกเวลาคาบเรียน 0–8 (วัน${todayDayName}) — เลือกจากตารางสอนวันนี้ด้านล่าง หรือกดปุ่ม "ดูทุกห้อง" ได้ทันที`;
@@ -3324,6 +3407,32 @@
             showToast('เลือกสถานะ "มาเรียน" ให้ทุกคนแล้ว');
         }
 
+        const BEHAVIOR_OPTIONS = [
+            { val: '-1', icon: '🟡', label: '-1', activeCls: 'bg-amber-400 text-slate-900 border-amber-500 shadow-sm font-bold' },
+            { val: '-2', icon: '🟠', label: '-2', activeCls: 'bg-orange-500 text-white border-orange-600 shadow-sm font-bold' },
+            { val: '-3', icon: '🔴', label: '-3', activeCls: 'bg-rose-600 text-white border-rose-700 shadow-sm font-bold' }
+        ];
+        const BEHAVIOR_INACTIVE_CLS = 'bg-white/80 text-slate-500 border-slate-200 hover:border-slate-300 hover:bg-slate-50 font-medium';
+
+        function toggleBehaviorDeduction(btnEl, sid, val) {
+            const card = btnEl ? btnEl.closest('.att-student-item') : null;
+            if (!card) return;
+            const input = card.querySelector('.att-behavior-val');
+            if (!input) return;
+
+            const currentVal = String(input.value || '').trim();
+            const nextVal = (currentVal === String(val)) ? '' : String(val);
+            input.value = nextVal;
+
+            card.querySelectorAll('.att-behavior-btn').forEach(btn => {
+                const bVal = btn.getAttribute('data-bh');
+                const opt = BEHAVIOR_OPTIONS.find(o => o.val === bVal);
+                const isSelected = (nextVal === bVal);
+                btn.className = `att-behavior-btn px-2.5 py-1 rounded-full border text-xs transition-all active:scale-95 flex items-center gap-1 ${isSelected && opt ? opt.activeCls : BEHAVIOR_INACTIVE_CLS}`;
+            });
+            setAttendanceUnsaved(true);
+        }
+
         async function loadAttendanceList(e) {
             if (e && typeof e.preventDefault === 'function') e.preventDefault();
             try {
@@ -3410,6 +3519,7 @@
                 const cardsHtml = targets.slice().sort((a, b) => parseInt(a.No || 0, 10) - parseInt(b.No || 0, 10)).map(std => {
                     const ex = existings.find(r => String(r.StudentID) === String(std.StudentID));
                     const st = ex ? ex.Status : 'มาเรียน';
+                    const bh = ex ? String(ex.Behavior || '').trim() : '';
                     const cardTintClass = getAttendanceCardClass(st);
                     const imgSrc = resolveStudentImage(std.ImageURL);
                     const safeSid = escapeJsStr(std.StudentID);
@@ -3434,8 +3544,13 @@
                         </label>
                     `).join('');
 
+                    const behaviorBtnsHtml = BEHAVIOR_OPTIONS.map(opt => {
+                        const isSelected = (bh === opt.val);
+                        return `<button type="button" data-bh="${opt.val}" onclick="toggleBehaviorDeduction(this, '${safeSid}', '${opt.val}')" class="att-behavior-btn px-2.5 py-1 rounded-full border text-xs transition-all active:scale-95 flex items-center gap-1 ${isSelected ? opt.activeCls : BEHAVIOR_INACTIVE_CLS}"><span>${opt.icon}</span><span>${opt.label}</span></button>`;
+                    }).join('');
+
                     return `
-                        <div class="att-student-item ${cardTintClass} rounded-2xl p-4 shadow-sm border-2 flex flex-col gap-3.5" data-sid="${std.StudentID}" data-search="${searchAttr}">
+                        <div class="att-student-item ${cardTintClass} rounded-2xl p-4 shadow-sm border-2 flex flex-col gap-3" data-sid="${std.StudentID}" data-search="${searchAttr}">
                             <div class="flex items-center gap-4">
                                 <div class="flex flex-col items-center flex-shrink-0">
                                     ${imgHtml}
@@ -3452,6 +3567,13 @@
                             </div>
                             <div class="grid grid-cols-12 sm:grid-cols-7 gap-2 sm:gap-1.5 pt-2.5 border-t border-slate-200/70">
                                 ${buttonsHtml}
+                            </div>
+                            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
+                                <span class="text-[11px] font-medium text-slate-500">⚖️ หักความประพฤติ</span>
+                                <div class="flex items-center gap-1.5">
+                                    <input type="hidden" class="att-behavior-val" name="bh_${std.StudentID}" value="${escapeJsStr(bh)}">
+                                    ${behaviorBtnsHtml}
+                                </div>
                             </div>
                         </div>`;
                 });
@@ -3476,15 +3598,21 @@
                 const sid = item.getAttribute('data-sid');
                 const checked = item.querySelector(`input[name="st_${sid}"]:checked`);
                 const status = checked ? checked.value : 'มาเรียน';
-                records.push({ Date: date, SubjectID: subId, Period: period, StudentID: sid, Status: status });
+                const bhInput = item.querySelector('.att-behavior-val');
+                const behavior = bhInput ? String(bhInput.value || '').trim() : '';
+                records.push({ Date: date, SubjectID: subId, Period: period, StudentID: sid, Status: status, Behavior: behavior });
             });
 
             const prevAttendance = appData.attendance.map(a => Object.assign({}, a));
             attMutationVersion++;
             records.forEach(rec => {
                 let idx = appData.attendance.findIndex(a => a.Date === rec.Date && String(a.SubjectID) === String(rec.SubjectID) && String(a.Period) === String(rec.Period) && String(a.StudentID) === String(rec.StudentID));
-                if (idx > -1) appData.attendance[idx].Status = rec.Status;
-                else appData.attendance.push(rec);
+                if (idx > -1) {
+                    appData.attendance[idx].Status = rec.Status;
+                    appData.attendance[idx].Behavior = rec.Behavior;
+                } else {
+                    appData.attendance.push(rec);
+                }
             });
             setAttendanceUnsaved(false);
             updateDashboard();
@@ -4057,6 +4185,62 @@
             generateReport();
         }
 
+        let reportBehaviorLogsMap = new Map();
+
+        function parseBehaviorScore(val) {
+            const n = parseInt(String(val || '').trim(), 10);
+            return isNaN(n) ? 0 : n;
+        }
+
+        function openBehaviorDetailModal(studentId) {
+            const sid = String(studentId || '').trim();
+            const std = (appData.students || []).find(s => String(s.StudentID).trim() === sid);
+            const logs = reportBehaviorLogsMap.get(sid) || [];
+            const titleEl = document.getElementById('behavior-detail-title');
+            const summaryEl = document.getElementById('behavior-detail-summary');
+            const listEl = document.getElementById('behavior-detail-list');
+            if (!listEl) return;
+
+            const total = logs.reduce((acc, item) => acc + item.score, 0);
+            if (titleEl) titleEl.innerText = `⚖️ ประวัติความประพฤติ: ${std ? std.Name : sid}`;
+            if (summaryEl) {
+                summaryEl.innerText = logs.length > 0
+                    ? `ถูกหักคะแนนรวม ${total} คะแนน (ทั้งหมด ${logs.length} ครั้ง ในช่วงรายงานนี้)`
+                    : 'ยังไม่มีประวัติการถูกหักคะแนนในช่วงรายงานนี้';
+            }
+
+            if (logs.length === 0) {
+                listEl.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">ไม่มีรายการหักคะแนน</div>`;
+            } else {
+                const subjectMap = new Map();
+                (appData.subjects || []).forEach(s => subjectMap.set(String(s.SubjectID).trim(), s));
+                listEl.innerHTML = logs.slice().sort((a, b) => b.date.localeCompare(a.date)).map(item => {
+                    const sub = subjectMap.get(String(item.subjectId).trim());
+                    const subLabel = sub ? `${item.subjectId} ${sub.SubjectName}` : item.subjectId;
+                    const thaiDate = item.date
+                        ? new Date(item.date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })
+                        : '-';
+                    const badgeCls = item.score <= -3
+                        ? 'bg-rose-600 text-white'
+                        : (item.score === -2 ? 'bg-orange-500 text-white' : 'bg-amber-400 text-slate-900');
+                    return `
+                        <div class="pt-2 first:pt-0 flex items-center justify-between gap-2 py-1.5">
+                            <div class="min-w-0">
+                                <div class="text-xs sm:text-sm font-semibold text-slate-800 truncate">${subLabel}</div>
+                                <div class="text-[11px] text-slate-500">วันที่ ${thaiDate} • คาบ ${item.period || '-'}</div>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold flex-shrink-0 ${badgeCls}">${item.score}</span>
+                        </div>`;
+                }).join('');
+            }
+            document.getElementById('modal-behavior-detail').classList.remove('hide');
+        }
+
+        function closeBehaviorDetailModal() {
+            const el = document.getElementById('modal-behavior-detail');
+            if (el) el.classList.add('hide');
+        }
+
         async function generateReport(e) {
             if (e && typeof e.preventDefault === 'function') e.preventDefault();
 
@@ -4074,6 +4258,8 @@
             const search = document.getElementById('rep-search').value.toLowerCase();
             const onlyRiskEl = document.getElementById('rep-only-risk');
             const onlyRisk = Boolean(onlyRiskEl && onlyRiskEl.checked);
+            const onlyBehaviorEl = document.getElementById('rep-only-behavior');
+            const onlyBehavior = Boolean(onlyBehaviorEl && onlyBehaviorEl.checked);
 
             let targets = (appData.students || []).filter(s => {
                 return (!grade || s.Grade === grade) && (!room || String(s.Room) === room) && (!search || s.Name.toLowerCase().includes(search) || String(s.StudentID).includes(search));
@@ -4097,15 +4283,30 @@
 
             let rawSessionMap = new Map();
             let attLookup = new Map();
+            let behaviorSumMap = new Map();
+            reportBehaviorLogsMap = new Map();
 
             att.forEach(a => {
+                const sidStr = String(a.StudentID);
+                const bhScore = parseBehaviorScore(a.Behavior);
+                if (bhScore !== 0) {
+                    behaviorSumMap.set(sidStr, (behaviorSumMap.get(sidStr) || 0) + bhScore);
+                    if (!reportBehaviorLogsMap.has(sidStr)) reportBehaviorLogsMap.set(sidStr, []);
+                    reportBehaviorLogsMap.get(sidStr).push({
+                        date: String(a.Date || ''),
+                        subjectId: String(a.SubjectID || ''),
+                        period: String(a.Period || ''),
+                        score: bhScore
+                    });
+                }
+
                 let periods = parsePeriodList(a.Period);
                 periods.forEach(p => {
                     let sKey = a.Date + '|' + p;
                     if (!rawSessionMap.has(sKey)) {
                         rawSessionMap.set(sKey, { date: a.Date, period: p, subjectId: a.SubjectID });
                     }
-                    attLookup.set(String(a.StudentID) + '|' + sKey, a.Status);
+                    attLookup.set(sidStr + '|' + sKey, a.Status);
                 });
             });
 
@@ -4129,10 +4330,11 @@
             thHtml += `<th class="px-2.5 py-2 border-b border-l text-sky-700 bg-sky-50/70">ลา</th>`;
             thHtml += `<th class="px-2.5 py-2 border-b border-l text-amber-700 bg-amber-50/70">สาย</th>`;
             thHtml += `<th class="px-2.5 py-2 border-b border-l text-rose-700 bg-rose-50/70">หนี</th>`;
-            thHtml += `<th class="px-3 py-2 border-b border-l text-blue-600 bg-blue-50/70">% มา</th></tr>`;
+            thHtml += `<th class="px-3 py-2 border-b border-l text-blue-600 bg-blue-50/70">% มา</th>`;
+            thHtml += `<th class="px-2.5 py-2 border-b border-l text-amber-800 bg-amber-50/80">ความประพฤติ</th></tr>`;
             thead.innerHTML = thHtml;
 
-            const totalCols = expandedSessions.length + 8;
+            const totalCols = expandedSessions.length + 9;
             if (targets.length === 0 || expandedSessions.length === 0) {
                 if (sumBar) sumBar.classList.add('hide');
                 tbody.innerHTML = `<tr><td colspan="${totalCols}" class="py-8 text-slate-400">ไม่พบข้อมูลการเช็คชื่อตามเงื่อนไขที่เลือก</td></tr>`;
@@ -4152,9 +4354,11 @@
                 let skipCount = 0;
                 let totalCount = 0;
                 let cellsHtml = '';
+                const sidStr = String(std.StudentID);
+                const behaviorTotal = behaviorSumMap.get(sidStr) || 0;
 
                 expandedSessions.forEach(s => {
-                    let st = attLookup.get(String(std.StudentID) + '|' + s.date + '|' + s.period);
+                    let st = attLookup.get(sidStr + '|' + s.date + '|' + s.period);
                     let symbol = '-';
                     if (st) {
                         totalCount++;
@@ -4177,8 +4381,13 @@
                 }
                 if (isRisk) riskCount++;
                 if (onlyRisk && !isRisk) return;
+                if (onlyBehavior && behaviorTotal === 0) return;
 
                 let color = percentNum >= 80 ? 'text-green-600' : (percentNum >= 50 ? 'text-orange-500' : 'text-red-600');
+                const bhCellHtml = behaviorTotal < 0
+                    ? `<button type="button" onclick="openBehaviorDetailModal('${escapeJsStr(sidStr)}')" title="คลิกเพื่อดูประวัติการหักคะแนน" class="px-2 py-0.5 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs transition-colors">${behaviorTotal}</button>`
+                    : `<span class="text-slate-400">0</span>`;
+
                 let trHtml = `<td class="px-3 py-2 border-b text-left whitespace-nowrap font-medium text-slate-800 rep-sticky-col">${std.No ? std.No + '.' : ''} ${std.Name}</td>`;
                 trHtml += `<td class="px-3 py-2 border-b border-l text-slate-500 font-medium">${std.StudentID}</td>`;
                 trHtml += cellsHtml;
@@ -4188,6 +4397,7 @@
                 trHtml += `<td class="px-2.5 py-2 border-b border-l font-semibold ${lateCount > 0 ? 'text-amber-700 bg-amber-50/40' : 'text-slate-400'}">${lateCount}</td>`;
                 trHtml += `<td class="px-2.5 py-2 border-b border-l font-semibold ${skipCount > 0 ? 'text-rose-700 bg-rose-50/40' : 'text-slate-400'}">${skipCount}</td>`;
                 trHtml += `<td class="px-3 py-2 border-b border-l font-bold ${color} bg-blue-50/30">${percentNum}%</td>`;
+                trHtml += `<td class="px-2.5 py-2 border-b border-l bg-amber-50/30">${bhCellHtml}</td>`;
                 builtRows.push(`<tr class="hover:bg-slate-50">${trHtml}</tr>`);
             });
 
@@ -4214,7 +4424,10 @@
             }
 
             if (builtRows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="${totalCols}" class="py-8 text-green-600 font-medium">🎉 ไม่พบนักเรียนที่เวลาเรียนต่ำกว่า 80% ในช่วงที่เลือก</td></tr>`;
+                const emptyFilterMsg = onlyBehavior
+                    ? '🎉 ไม่พบนักเรียนที่ถูกหักคะแนนความประพฤติในช่วงที่เลือก'
+                    : '🎉 ไม่พบนักเรียนที่เวลาเรียนต่ำกว่า 80% ในช่วงที่เลือก';
+                tbody.innerHTML = `<tr><td colspan="${totalCols}" class="py-8 text-green-600 font-medium">${emptyFilterMsg}</td></tr>`;
                 return;
             }
             tbody.innerHTML = builtRows.join('');
@@ -4276,6 +4489,7 @@
             if (e.key === 'Escape') {
                 closeImagePreview();
                 closeLineSummaryModal();
+                closeBehaviorDetailModal();
                 closeConfirmModal();
                 closeAssignModal();
             }
