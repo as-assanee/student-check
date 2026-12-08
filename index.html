@@ -87,7 +87,7 @@
     </aside>
 
     <!-- Main Content -->
-    <main class="flex-1 flex flex-col h-full overflow-hidden relative w-full pb-16 md:pb-0">
+    <main class="flex-1 flex flex-col h-full overflow-hidden relative w-full">
         <!-- Header -->
         <header class="h-14 md:h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/70 flex items-center justify-between px-4 lg:px-8 z-10 flex-shrink-0">
             <div class="flex items-center">
@@ -362,24 +362,25 @@
                             <button type="button" id="att-filter-all" onclick="setAttendanceCardFilter('all')" class="px-3 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm transition-colors">ทั้งหมด</button>
                             <button type="button" id="att-filter-not-present" onclick="setAttendanceCardFilter('not-present')" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">เฉพาะคนไม่มา (0)</button>
                         </div>
+                        <div class="w-full flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-slate-100">
+                            <span id="att-count-summary" class="text-xs font-semibold text-slate-600">นักเรียนทั้งหมด 0 คน</span>
+                            <div id="att-live-pills" class="flex flex-wrap items-center gap-1 text-[11px] font-semibold"></div>
+                        </div>
                     </div>
 
                     <div id="attendance-save-form">
-                        <div id="attendance-cards" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3"></div>
+                        <div id="attendance-cards" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3 pb-16"></div>
 
-                        <div class="sticky bottom-2 md:bottom-4 mt-6 bg-white/95 backdrop-blur-sm p-3 sm:p-4 rounded-2xl shadow-lg border border-slate-200 flex flex-wrap justify-between items-center gap-2.5 z-20">
-                            <div class="flex flex-col gap-1 min-w-0">
-                                <span id="att-count-summary" class="text-xs sm:text-sm font-semibold text-slate-700">นักเรียนทั้งหมด 0 คน</span>
-                                <div id="att-live-pills" class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold"></div>
-                            </div>
-                            <div class="flex items-center gap-2 ml-auto">
-                                <button type="button" id="btn-copy-line" onclick="openLineSummaryModal()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 font-semibold py-2.5 px-3.5 sm:px-4 rounded-xl shadow-sm flex items-center gap-1.5 text-xs sm:text-sm transition-all active:scale-95">
-                                    <span>📋 คัดลอกส่ง LINE</span>
+                        <!-- ปุ่มแคปซูลลอยมุมขวาล่างอย่างเดียว (ไม่กินพื้นที่การ์ดนักเรียน) -->
+                        <div class="sticky bottom-3 flex justify-end pointer-events-none z-20 -mt-12">
+                            <div class="pointer-events-auto flex items-center gap-2 bg-white/85 backdrop-blur-md p-1.5 rounded-full shadow-xl border border-slate-200/80">
+                                <button type="button" id="btn-copy-line" onclick="openLineSummaryModal()" title="คัดลอกสรุปส่ง LINE" class="w-11 h-11 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 font-semibold shadow-sm flex items-center justify-center text-base transition-all active:scale-95">
+                                    <span>📋</span>
                                 </button>
-                                <button type="button" id="btn-save-att" onclick="saveAttendanceData(event)" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 px-4 sm:px-6 rounded-xl shadow-md flex items-center gap-2 text-sm sm:text-base transition-all active:scale-95">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                                    <span>บันทึกการเช็คชื่อ</span>
-                                    <span id="att-unsaved-badge" class="hide text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-300 text-slate-900">ยังไม่บันทึก</span>
+                                <button type="button" id="btn-save-att" onclick="saveAttendanceData(event)" class="h-11 bg-green-600 hover:bg-green-700 text-white font-bold px-5 rounded-full shadow-md flex items-center gap-1.5 text-sm transition-all active:scale-95">
+                                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                    <span>บันทึก</span>
+                                    <span id="att-unsaved-badge" class="hide w-2.5 h-2.5 rounded-full bg-amber-300 ring-2 ring-white" title="ยังไม่ได้บันทึก"></span>
                                 </button>
                             </div>
                         </div>
@@ -665,8 +666,8 @@
 
         </div>
 
-        <!-- Mobile Bottom Navigation -->
-        <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-white/95 backdrop-blur-md border-t border-slate-200/80 flex items-center justify-around px-1.5 py-1.5 gap-1 z-30 shadow-lg">
+        <!-- Mobile Bottom Navigation (ซ่อนเพื่อคืนพื้นที่หน้าจอบนมือถือ — ใช้เมนูสามขีดด้านบนแทน) -->
+        <nav id="mobile-bottom-nav" class="hide">
             <button type="button" onclick="nav('dashboard')" id="bnav-dashboard" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500 bottom-nav-active py-1.5 transition-all">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
                 <span class="text-[10px]">หน้าแรก</span>
@@ -3482,7 +3483,7 @@
                 // รีเซ็ตสีปุ่มคัดลอกส่ง LINE
                 const lineBtn = document.getElementById('btn-copy-line');
                 if (lineBtn) {
-                    lineBtn.className = 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 font-semibold py-2.5 px-3.5 sm:px-4 rounded-xl shadow-sm flex items-center gap-1.5 text-xs sm:text-sm transition-all active:scale-95';
+                    lineBtn.className = 'w-11 h-11 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 font-semibold shadow-sm flex items-center justify-center text-base transition-all active:scale-95';
                 }
 
                 if (targets.length === 0) {
@@ -3616,7 +3617,7 @@
 
             const lineBtn = document.getElementById('btn-copy-line');
             if (lineBtn) {
-                lineBtn.className = 'bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 font-semibold py-2.5 px-3.5 sm:px-4 rounded-xl shadow-md flex items-center gap-1.5 text-xs sm:text-sm transition-all active:scale-95';
+                lineBtn.className = 'w-11 h-11 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 font-semibold shadow-md flex items-center justify-center text-base transition-all active:scale-95';
             }
 
             if (isGasEnvironment) {
