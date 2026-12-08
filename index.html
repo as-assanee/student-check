@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" class="bg-white">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="เช็คชื่อนักเรียน">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="theme-color" content="#2563EB">
+    <meta name="theme-color" content="#FFFFFF" id="meta-theme-color">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563EB'/%3E%3Cstop offset='100%25' stop-color='%234F46E5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 33.5l9.5 9.5L46.5 22' fill='none' stroke='white' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563EB'/%3E%3Cstop offset='100%25' stop-color='%234F46E5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 33.5l9.5 9.5L46.5 22' fill='none' stroke='white' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <title>ระบบเช็คชื่อนักเรียน</title>
@@ -89,7 +89,7 @@
     <!-- Main Content -->
     <main class="flex-1 flex flex-col h-full overflow-hidden relative w-full">
         <!-- Header -->
-        <header class="h-14 md:h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/70 flex items-center justify-between px-4 lg:px-8 z-10 flex-shrink-0">
+        <header class="h-14 md:h-16 bg-white border-b border-slate-200/80 flex items-center justify-between px-4 lg:px-8 z-10 flex-shrink-0">
             <div class="flex items-center">
                 <button type="button" onclick="toggleSidebar()" class="mr-3 md:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-xl">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
@@ -4559,6 +4559,12 @@
             const backdrop = document.getElementById('sidebar-backdrop');
             if (sidebar) sidebar.classList.toggle('-translate-x-full');
             if (backdrop) backdrop.classList.toggle('hide');
+            // รีเฟรช theme-color เพื่อป้องกัน Safari บน iPhone จำสีเทาเข้มจากฉากหลังเมนูค้างไว้
+            const metaTheme = document.getElementById('meta-theme-color');
+            if (metaTheme) {
+                metaTheme.setAttribute('content', '#FEFEFE');
+                setTimeout(() => metaTheme.setAttribute('content', '#FFFFFF'), 60);
+            }
         }
 
         function showLoading(show) {
